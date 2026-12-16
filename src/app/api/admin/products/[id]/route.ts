@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth';
-import { invalidateProductsCache } from '@/lib/products';
 import { deleteImagesFromR2, productImageUrls } from '@/lib/r2';
 import { withoutRemovedImages } from '@/lib/placeholder';
 
@@ -89,8 +88,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     const stillUsed = new Set(productImageUrls(product));
     await deleteImagesFromR2(productImageUrls(previous).filter((url) => !stillUsed.has(url)));
 
-    // Invalidate cache and revalidate ISR pages
-    await invalidateProductsCache();
+    // Refresh the product pages
     try {
       revalidatePath('/products/list');
       revalidatePath('/products');
@@ -118,8 +116,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     // Delete the product's R2 images
     await deleteImagesFromR2(productImageUrls(deleted));
 
-    // Invalidate cache and revalidate ISR pages
-    await invalidateProductsCache();
+    // Refresh the product pages
     try {
       revalidatePath('/products/list');
       revalidatePath('/products');
