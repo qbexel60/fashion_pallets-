@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
+import { deleteIfUnsaved, rememberUpload } from './deleteUnsavedImages';
 
 type Props = {
   value: string;
@@ -46,6 +47,8 @@ export default function ImageUpload({ value, onChange, label = 'Image', required
       const data = await response.json();
 
       if (data.success) {
+        rememberUpload(data.url);
+        if (value) deleteIfUnsaved([value]);
         onChange(data.url);
       } else {
         setError(data.error || 'Failed to upload image');
@@ -68,7 +71,10 @@ export default function ImageUpload({ value, onChange, label = 'Image', required
           <Image src={value} alt="Preview" fill className="object-cover" />
           <button
             type="button"
-            onClick={() => onChange('')}
+            onClick={() => {
+              deleteIfUnsaved([value]);
+              onChange('');
+            }}
             className="absolute top-2 right-2 bg-red-600 hover:bg-red-700 text-white rounded-full p-1.5 text-xs"
           >
             ✕
