@@ -265,7 +265,7 @@ export default function ProductsList({ preOrderProducts, stockProducts, initialT
             <div className="space-y-3 sm:space-y-4">
               <div>
                 <h3 className="text-lg sm:text-2xl font-bold text-white mb-1">{selectedProduct.name}</h3>
-                <p className="text-xs sm:text-sm text-gray-300">{selectedProduct.description}</p>
+                <p className="text-xs sm:text-sm text-gray-300 whitespace-pre-line">{selectedProduct.description}</p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2 sm:gap-3">
