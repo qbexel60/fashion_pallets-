@@ -126,7 +126,7 @@ const HeroDoor = () => {
                 </span>
                 exclusive
                 <span className="font-bold bg-[#5c1d64] mx-1 inline-block animate-pulse text-white py-[2px] px-[4px]">
-                  pre-order
+                  kop pre-order
                 </span>
                 drops of trendy {"women's"} bags, shoes, watches, and more at
                 Fashion Palette BD. Handpicked from
@@ -220,7 +220,7 @@ const HeroDoor = () => {
               </span>
               exclusive
               <span className="font-bold bg-gradient-to-r from-[#5c1d64] to-[#8B34AA] text-white py-1.5 px-3 rounded-lg mx-2 inline-block animate-pulse shadow-lg">
-                pre-order
+                kop pre-order
               </span>
               drops of trendy {"women's"} bags, shoes, watches, and more at
               Fashion Palette BD. Handpicked from
