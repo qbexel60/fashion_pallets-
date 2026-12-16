@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth';
 import { invalidateProductsCache } from '@/lib/products';
+import { deleteImagesFromR2, productImageUrls } from '@/lib/r2';
 
 // GET - Get single product
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -55,6 +56,11 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       });
     }
 
+    const previous = await prisma.product.findUnique({
+      where: { id },
+      select: { imglink: true, moreImages: true },
+    });
+
     const product = await (prisma.product as any).update({
       where: { id },
       data: {
@@ -78,6 +84,10 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       },
     });
 
+    // Delete R2 images this product no longer uses
+    const stillUsed = new Set(productImageUrls(product));
+    await deleteImagesFromR2(productImageUrls(previous).filter((url) => !stillUsed.has(url)));
+
     // Invalidate cache and revalidate ISR pages
     await invalidateProductsCache();
     try {
@@ -100,9 +110,12 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     await requireAdmin();
     const { id } = await params;
 
-    await prisma.product.delete({
+    const deleted = await prisma.product.delete({
       where: { id },
     });
+
+    // Delete the product's R2 images
+    await deleteImagesFromR2(productImageUrls(deleted));
 
     // Invalidate cache and revalidate ISR pages
     await invalidateProductsCache();

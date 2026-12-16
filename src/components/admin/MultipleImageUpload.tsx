@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
+import { deleteIfUnsaved, rememberUpload } from './deleteUnsavedImages';
 
 type Props = {
   value: string[];
@@ -38,7 +39,7 @@ export default function MultipleImageUpload({ value, onChange, label = 'Addition
     try {
       const uploadedUrls: string[] = [];
 
-      // Upload sequentially to avoid hammering ImgBB / request limits
+      // Upload one at a time to stay within request limits
       for (const file of files) {
         const formData = new FormData();
         formData.append('image', file);
@@ -54,6 +55,7 @@ export default function MultipleImageUpload({ value, onChange, label = 'Addition
           throw new Error(data.error || 'Failed to upload image');
         }
 
+        rememberUpload(data.url as string);
         uploadedUrls.push(data.url as string);
       }
 
@@ -69,6 +71,7 @@ export default function MultipleImageUpload({ value, onChange, label = 'Addition
   };
 
   const removeImage = (index: number) => {
+    deleteIfUnsaved([value[index]]);
     onChange(value.filter((_, i) => i !== index));
   };
 
