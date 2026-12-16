@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { imageOrPlaceholder } from '@/lib/placeholder';
 
 type Product = {
   id: string;
@@ -161,7 +162,7 @@ export default function ProductsTable() {
                 <tr key={product.id} className="hover:bg-white/5">
                   <td className="px-4 lg:px-6 py-4">
                     <div className="relative w-16 h-16 rounded-lg overflow-hidden">
-                      <Image src={product.imglink} alt={product.name} fill className="object-cover" />
+                      <Image src={imageOrPlaceholder(product.imglink)} alt={product.name} fill className="object-cover" />
                     </div>
                   </td>
                   <td className="px-4 lg:px-6 py-4">
@@ -232,7 +233,7 @@ export default function ProductsTable() {
             <div key={product.id} className="bg-white/5 rounded-lg p-4 border border-white/10">
               <div className="flex gap-4 mb-3">
                 <div className="relative w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden">
-                  <Image src={product.imglink} alt={product.name} fill className="object-cover" />
+                  <Image src={imageOrPlaceholder(product.imglink)} alt={product.name} fill className="object-cover" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className="text-white font-medium mb-1 truncate">{product.name}</h3>

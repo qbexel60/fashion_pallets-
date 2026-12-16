@@ -2,9 +2,9 @@
 
 ## ✨ New Features
 
-### 1. **ImgBB Image Upload**
+### 1. **Image Upload (Cloudflare R2)**
 - Upload images directly from your computer
-- Automatic upload to ImgBB
+- Automatic upload to Cloudflare R2
 - Support for main image and additional images
 - Fallback to URL input if needed
 
@@ -21,11 +21,11 @@
 
 ## 🔧 Setup
 
-### Cloudflare R2 image storage (used when set up)
+### Cloudflare R2 image storage
 
-Uploads go to a Cloudflare R2 bucket when these variables are set; otherwise they fall back to ImgBB.
+All uploads go to a Cloudflare R2 bucket.
 Removing an image in the form, saving a product without an image, or deleting a product also deletes
-the image from R2. Old ImgBB/Imgur images keep working and are never deleted.
+the image from R2.
 
 1. Cloudflare dashboard → **R2 Object Storage** → turn it on (needs a card; the free tier covers 10 GB).
 2. **Create bucket**, e.g. `fashion-pallets-images`.
@@ -42,26 +42,12 @@ the image from R2. Old ImgBB/Imgur images keep working and are never deleted.
    ```
 7. Redeploy on Vercel so the new variables are used.
 
-### ImgBB API Key
-
-1. **Get your API key:**
-   - Go to https://api.imgbb.com/
-   - Sign up or login
-   - Get your API key from the dashboard
-
-2. **Add to `.env`:**
-   ```env
-   IMGBB_API_KEY=your_imgbb_api_key_here
-   ```
-
-3. **Restart your dev server**
-
 ## 📝 Usage
 
 ### Image Upload
 1. Click "Upload Image" button
 2. Select image from your computer
-3. Image automatically uploads to ImgBB
+3. Image automatically uploads to Cloudflare R2
 4. URL is automatically filled in
 
 ### Variants

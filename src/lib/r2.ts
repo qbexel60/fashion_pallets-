@@ -64,7 +64,7 @@ export async function uploadImageToR2(file: File, folder = 'products') {
   return `${publicBase()}/${key}`;
 }
 
-/** Returns the R2 object key for a URL in our bucket, or null for any other URL (ImgBB, Imgur, ...). */
+/** Returns the R2 object key for a URL in our bucket, or null for any other URL. */
 export function r2KeyFromUrl(url: unknown): string | null {
   if (typeof url !== 'string' || !isR2Configured()) return null;
   const prefix = `${publicBase()}/`;

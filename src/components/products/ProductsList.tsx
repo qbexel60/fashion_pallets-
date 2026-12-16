@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
+import { imageOrPlaceholder } from '@/lib/placeholder';
 import Link from 'next/link';
 import { useCart } from '../cart/CartContext';
 
@@ -125,7 +126,7 @@ export default function ProductsList({ preOrderProducts, stockProducts, initialT
                 >
                   <div className="relative w-full h-32 sm:h-40 md:h-48 mb-2 sm:mb-3 md:mb-4 rounded-lg overflow-hidden">
                     <Image
-                      src={product.imglink}
+                      src={imageOrPlaceholder(product.imglink)}
                       alt={product.name}
                       fill
                       className="object-cover group-hover:scale-110 transition-transform duration-300"
@@ -220,7 +221,7 @@ export default function ProductsList({ preOrderProducts, stockProducts, initialT
                   ...(Array.isArray(selectedProduct.moreImages) ? selectedProduct.moreImages : []),
                 ].filter(Boolean);
 
-                const mainImage = images[selectedImageIndex] || images[0];
+                const mainImage = imageOrPlaceholder(images[selectedImageIndex] || images[0]);
 
                 return (
                   <>
@@ -409,7 +410,7 @@ export default function ProductsList({ preOrderProducts, stockProducts, initialT
               ...(Array.isArray(selectedProduct.moreImages) ? selectedProduct.moreImages : []),
             ].filter(Boolean);
 
-            const mainImage = images[selectedImageIndex] || images[0];
+            const mainImage = imageOrPlaceholder(images[selectedImageIndex] || images[0]);
 
             return (
               <div
