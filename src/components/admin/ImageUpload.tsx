@@ -4,6 +4,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { deleteIfUnsaved, rememberUpload } from './deleteUnsavedImages';
+import { imageOrPlaceholder } from '@/lib/placeholder';
 
 type Props = {
   value: string;
@@ -68,7 +69,7 @@ export default function ImageUpload({ value, onChange, label = 'Image', required
       
       {value && (
         <div className="mb-3 relative w-full sm:w-48 h-48 rounded-lg overflow-hidden border border-white/20">
-          <Image src={value} alt="Preview" fill className="object-cover" />
+          <Image src={imageOrPlaceholder(value)} alt="Preview" fill className="object-cover" />
           <button
             type="button"
             onClick={() => {

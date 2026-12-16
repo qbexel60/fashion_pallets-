@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth';
 import { invalidateProductsCache } from '@/lib/products';
+import { withoutRemovedImages } from '@/lib/placeholder';
 
 // GET - List all products
 export async function GET() {
@@ -14,7 +15,7 @@ export async function GET() {
       orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
     });
 
-    return NextResponse.json({ success: true, data: products });
+    return NextResponse.json({ success: true, data: products.map(withoutRemovedImages) });
   } catch (error) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
