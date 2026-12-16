@@ -6,10 +6,11 @@ import { X } from 'lucide-react';
 
 interface ModalProps {
   image: string;
+  alt?: string;
   onClose: () => void;
 }
 
-export default function GalleryImagePreviewModal({ image, onClose }: ModalProps) {
+export default function GalleryImagePreviewModal({ image, alt = 'Gallery image', onClose }: ModalProps) {
   return (
     <motion.div
       initial={{ opacity: 0 }}
@@ -19,19 +20,13 @@ export default function GalleryImagePreviewModal({ image, onClose }: ModalProps)
       onClick={onClose}
     >
       <motion.div
-        layoutId={`image-${image}`}
-        className="relative w-full max-w-3xl aspect-[3/4] rounded-lg overflow-hidden"
+        className="relative w-full max-w-3xl h-[85vh]"
         onClick={(e) => e.stopPropagation()}
       >
-        <Image
-          src={image}
-          alt="Full-screen image"
-          fill
-          className="object-cover"
-          sizes="100vw"
-        />
+        <Image src={image} alt={alt} fill unoptimized className="object-contain" sizes="100vw" />
         <button
           onClick={onClose}
+          aria-label="Close"
           className="absolute top-4 right-4 text-white bg-black bg-opacity-50 rounded-full p-2"
         >
           <X size={24} />

@@ -5,16 +5,10 @@ import { Menu, X, Home, Image, Info, Phone, ShoppingCart } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCart } from './cart/CartContext';
-import { sectionImages } from '@/constants/SectionImages';
-
-// Link the Gallery to the first section that has photos (hidden while all are empty)
-const gallerySection = (['real', 'preOrdered', 'reviews'] as const).find(
-  (s) => sectionImages[s].length > 0,
-);
 
 const navItems = [
   { icon: Home, label: 'Home', href: '/' },
-  ...(gallerySection ? [{ icon: Image, label: 'Gallery', href: `/gallery/${gallerySection}` }] : []),
+  { icon: Image, label: 'Gallery', href: '/gallery/real' },
   { icon: ShoppingCart, label: 'Products', href: '/products/list' },
   { icon: Info, label: 'How our Pre-Order Works', href: '/#howitworks' },
   { icon: Phone, label: 'Wanna Pre-Order?', href: '/#contact-form' },
