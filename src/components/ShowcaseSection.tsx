@@ -51,11 +51,12 @@ function RenderImage({
   return (
     <div>
       <Image
-        src={image.url}
-        className={cn('rounded-lg object-cover', aspectRatio)}
+        src={image.thumb ?? image.url}
+        className={cn('rounded-lg object-cover w-full', aspectRatio)}
         alt={image.name}
         width={300}
         height={300}
+        unoptimized
       />
     </div>
   );
