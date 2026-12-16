@@ -3,7 +3,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth';
-import { invalidateProductsCache } from '@/lib/products';
 import { withoutRemovedImages } from '@/lib/placeholder';
 
 // GET - List all products
@@ -71,8 +70,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // Invalidate cache and revalidate ISR pages
-    await invalidateProductsCache();
+    // Refresh the product pages
     try {
       revalidatePath('/products/list');
       revalidatePath('/products');

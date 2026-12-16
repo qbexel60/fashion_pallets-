@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth';
-import { invalidateProductsCache } from '@/lib/products';
 
 type ReorderItem = {
   id: string;
@@ -43,7 +42,6 @@ export async function POST(request: NextRequest) {
       ),
     );
 
-    await invalidateProductsCache();
     try {
       revalidatePath('/products/list');
       revalidatePath('/products');
