@@ -5,6 +5,7 @@ import prisma from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth';
 import { invalidateProductsCache } from '@/lib/products';
 import { deleteImagesFromR2, productImageUrls } from '@/lib/r2';
+import { withoutRemovedImages } from '@/lib/placeholder';
 
 // GET - Get single product
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.json({ error: 'Product not found' }, { status: 404 });
     }
 
-    return NextResponse.json({ success: true, data: product });
+    return NextResponse.json({ success: true, data: withoutRemovedImages(product) });
   } catch {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }

@@ -1,10 +1,16 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import prisma from './prisma';
 import { redis } from './redis';
+import { withoutRemovedImages } from './placeholder';
 
 const CACHE_KEY = 'all_products';
 
-export async function getProducts({ useCache = true }: { useCache?: boolean } = {}) {
+export async function getProducts(options: { useCache?: boolean } = {}) {
+  const products = await loadProducts(options);
+  return Array.isArray(products) ? products.map(withoutRemovedImages) : products;
+}
+
+async function loadProducts({ useCache = true }: { useCache?: boolean } = {}) {
   try {
     if (useCache) {
       // Try Redis first

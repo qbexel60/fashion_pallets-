@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { deleteIfUnsaved, rememberUpload } from './deleteUnsavedImages';
+import { imageOrPlaceholder } from '@/lib/placeholder';
 
 type Props = {
   value: string[];
@@ -83,7 +84,7 @@ export default function MultipleImageUpload({ value, onChange, label = 'Addition
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mb-3">
           {value.map((url, index) => (
             <div key={index} className="relative w-full h-20 sm:h-24 rounded-lg overflow-hidden border border-white/20 group">
-              <Image src={url} alt={`Additional ${index + 1}`} fill className="object-cover" />
+              <Image src={imageOrPlaceholder(url)} alt={`Additional ${index + 1}`} fill className="object-cover" />
               <button
                 type="button"
                 onClick={() => removeImage(index)}
