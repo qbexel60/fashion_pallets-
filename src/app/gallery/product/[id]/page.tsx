@@ -1,0 +1,121 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
+import ProductPhotos from '@/components/gallery/ProductPhotos';
+import { productDetail, productIds, productNames } from '@/lib/gallery';
+import { formatMonth, plural, productHref, type GalleryProduct } from '@/lib/gallery-shared';
+
+export function generateStaticParams() {
+  return productIds().map((id) => ({ id }));
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const detail = productDetail(id);
+  if (!detail) return {};
+  const { product, real, reviews } = detail;
+  return {
+    title: `${product.name} · Gallery · Fashion Palette BD`,
+    description: `${product.name}, pre-ordered ${formatMonth(product.month)}. ${plural(real.length, 'real picture')} and ${plural(reviews.length, 'customer review')}.`,
+    openGraph: { images: [detail.preOrdered[0]?.url].filter(Boolean) },
+  };
+}
+
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const detail = productDetail(id);
+  if (!detail) notFound();
+  const { product, preOrdered, real, reviews, newer, older } = detail;
+
+  return (
+    <main className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
+      <Link
+        href="/gallery/preOrdered"
+        className="mt-6 inline-flex items-center gap-2 rounded-full py-2 pr-3 font-sans text-sm text-white/60 transition hover:text-white"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        All products
+      </Link>
+
+      <header className="pb-10 pt-4 sm:pb-12">
+        <p className="font-sans text-xs uppercase tracking-[0.18em] text-white/45">
+          Pre-order · {formatMonth(product.month)}
+        </p>
+        <h1 className="mt-3 max-w-3xl text-3xl leading-tight tracking-tight sm:text-5xl">{product.name}</h1>
+        <div className="mt-5 flex flex-wrap gap-2 font-sans text-xs">
+          {[
+            plural(preOrdered.length, 'photo'),
+            plural(real.length, 'real picture'),
+            plural(reviews.length, 'review'),
+          ].map((text) => {
+            const [n, ...label] = text.split(' ');
+            return (
+              <span key={text} className="rounded-full bg-white/[0.06] px-3 py-1.5 text-white/70 ring-1 ring-white/10">
+                <span className="font-semibold text-white">{n}</span> {label.join(' ')}
+              </span>
+            );
+          })}
+        </div>
+      </header>
+
+      <ProductPhotos
+        name={product.name}
+        names={productNames()}
+        sections={[
+          { kind: 'preOrdered', title: 'Pre-order photos', photos: preOrdered },
+          { kind: 'real', title: 'Real pictures', photos: real },
+          { kind: 'reviews', title: 'Customer reviews', photos: reviews },
+        ]}
+      />
+
+      {real.length === 0 && reviews.length === 0 && (
+        <p className="mt-10 font-sans text-sm text-white/45">
+          Real pictures and reviews show up here once this product has arrived.
+        </p>
+      )}
+
+      <div className="mt-16 flex justify-center">
+        <Link
+          href="/products/list"
+          className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 font-sans text-sm font-semibold text-black transition hover:bg-white/85"
+        >
+          See what&apos;s open for pre-order now
+          <ArrowRight className="h-4 w-4" />
+        </Link>
+      </div>
+
+      <nav className="mt-16 grid grid-cols-2 gap-3 border-t border-white/10 pt-8 font-sans sm:gap-6">
+        <Neighbour product={newer} label="Newer" align="left" />
+        <Neighbour product={older} label="Older" align="right" />
+      </nav>
+    </main>
+  );
+}
+
+function Neighbour({
+  product,
+  label,
+  align,
+}: {
+  product?: GalleryProduct;
+  label: string;
+  align: 'left' | 'right';
+}) {
+  if (!product) return <span />;
+  return (
+    <Link
+      href={productHref(product.id)}
+      className={`group block rounded-2xl p-3 transition hover:bg-white/[0.05] ${align === 'right' ? 'text-right' : ''}`}
+    >
+      <span className={`flex items-center gap-1.5 text-xs text-white/45 ${align === 'right' ? 'justify-end' : ''}`}>
+        {align === 'left' && <ArrowLeft className="h-3.5 w-3.5" />}
+        {label}
+        {align === 'right' && <ArrowRight className="h-3.5 w-3.5" />}
+      </span>
+      <span className="mt-1 line-clamp-2 block text-sm font-medium text-white/85 group-hover:text-white">
+        {product.name}
+      </span>
+    </Link>
+  );
+}
