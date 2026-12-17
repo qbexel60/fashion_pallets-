@@ -1,11 +1,19 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import CategoryFilter, { useCategory } from './CategoryFilter';
 import FadeImage from './FadeImage';
 import Lightbox from './Lightbox';
 import SearchField from './SearchField';
 import SortSelect, { useSortOrder } from './SortSelect';
-import { KIND_LABEL, sortPhotos, type GalleryKind, type GalleryPhoto } from '@/lib/gallery-shared';
+import {
+  CATEGORY_LABEL,
+  KIND_LABEL,
+  sortPhotos,
+  type GalleryCategory,
+  type GalleryKind,
+  type GalleryPhoto,
+} from '@/lib/gallery-shared';
 
 const PAGE_SIZE = 30;
 
@@ -16,6 +24,8 @@ export default function PhotoWall({
   names,
   searchNames,
   sold,
+  categories,
+  covers,
 }: {
   kind: GalleryKind;
   photos: GalleryPhoto[];
@@ -25,22 +35,41 @@ export default function PhotoWall({
   searchNames: Record<string, string>;
   /** Product id -> how well it sold, for sorting */
   sold: Record<string, number>;
+  /** Product id -> its type, for the type buttons */
+  categories: Record<string, GalleryCategory>;
+  /** Type -> photo shown in its button */
+  covers: Record<GalleryCategory, string>;
 }) {
   const [query, setQuery] = useState('');
+  const [type, setType] = useCategory();
   const [sort, setSort] = useSortOrder();
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [open, setOpen] = useState<number | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const found = q ? photos.filter((p) => p.products?.some((id) => searchNames[id]?.includes(q))) : photos;
+    const found = photos.filter(
+      (p) =>
+        (!type || p.products?.some((id) => categories[id] === type)) &&
+        (!q || p.products?.some((id) => searchNames[id]?.includes(q))),
+    );
     return sortPhotos(found, sort, sold);
-  }, [photos, searchNames, query, sort, sold]);
+  }, [photos, searchNames, categories, type, query, sort, sold]);
 
   const items = useMemo(() => filtered.map((photo) => ({ photo, kind })), [filtered, kind]);
 
+  const noun = kind === 'reviews' ? 'reviews' : 'photos';
+
   return (
     <div>
+      <CategoryFilter
+        value={type}
+        onChange={(v) => {
+          setType(v);
+          setVisible(PAGE_SIZE);
+        }}
+        covers={covers}
+      />
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
           <SearchField
@@ -61,12 +90,16 @@ export default function PhotoWall({
           />
         </div>
         <p className="font-sans text-xs text-white/45">
-          {query ? `${filtered.length} of ${photos.length}` : photos.length} {kind === 'reviews' ? 'reviews' : 'photos'}
+          {type || query.trim() ? `${filtered.length} of ${photos.length}` : photos.length} {noun}
         </p>
       </div>
 
       {filtered.length === 0 ? (
-        <p className="py-20 text-center font-sans text-white/50">Nothing for “{query}” yet.</p>
+        <p className="py-20 text-center font-sans text-white/50">
+          {query.trim()
+            ? `Nothing for “${query.trim()}” yet.`
+            : `No ${type ? `${CATEGORY_LABEL[type]} ` : ''}${noun} yet.`}
+        </p>
       ) : (
         <div className="columns-2 gap-3 sm:columns-3 sm:gap-4 lg:columns-4">
           {filtered.slice(0, visible).map((photo, i) => {

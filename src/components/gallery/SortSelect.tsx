@@ -1,29 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { ArrowUpDown } from 'lucide-react';
+import { useUrlParam } from './useUrlParam';
 import { SORT_LABEL, SORT_ORDERS, type SortOrder } from '@/lib/gallery-shared';
 
 const isSortOrder = (value: string | null): value is SortOrder => SORT_ORDERS.includes(value as SortOrder);
 
-/** The list's order, kept in the address (?sort=most-sold) so it is still there after going back */
+/** The list's order, kept in the address (?sort=most-sold); newest when not set */
 export function useSortOrder() {
-  const [sort, setSort] = useState<SortOrder>('newest');
-
-  useEffect(() => {
-    const value = new URLSearchParams(window.location.search).get('sort');
-    if (isSortOrder(value)) setSort(value);
-  }, []);
-
-  const change = (value: SortOrder) => {
-    setSort(value);
-    const url = new URL(window.location.href);
-    if (value === 'newest') url.searchParams.delete('sort');
-    else url.searchParams.set('sort', value);
-    window.history.replaceState(window.history.state, '', url);
-  };
-
-  return [sort, change] as const;
+  const [sort, setSort] = useUrlParam('sort', SORT_ORDERS);
+  const change = (value: SortOrder) => setSort(value === 'newest' ? null : value);
+  return [sort ?? 'newest', change] as const;
 }
 
 /** Newest / Oldest / Most sold / Least sold, beside a search box */

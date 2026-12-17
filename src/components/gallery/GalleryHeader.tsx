@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import TabLink from './TabLink';
 import type { GalleryKind } from '@/lib/gallery-shared';
 import { cn } from '@/lib/utils';
 
@@ -39,7 +39,7 @@ export default function GalleryHeader({
         className="mt-7 inline-flex rounded-full bg-white/[0.06] p-1 font-sans ring-1 ring-white/10"
       >
         {TABS.map((tab) => (
-          <Link
+          <TabLink
             key={tab.kind}
             href={`/gallery/${tab.kind}`}
             aria-current={tab.kind === active ? 'page' : undefined}
@@ -51,7 +51,7 @@ export default function GalleryHeader({
             )}
           >
             {tab.label}
-          </Link>
+          </TabLink>
         ))}
       </nav>
     </header>

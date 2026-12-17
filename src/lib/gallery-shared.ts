@@ -28,10 +28,23 @@ export type GalleryProduct = {
   aliases?: string[];
 };
 
+export const GALLERY_CATEGORIES = ['shoes', 'bags', 'kitchen-decor', 'makeup'] as const;
+/** A product's type, for the gallery's type buttons */
+export type GalleryCategory = (typeof GALLERY_CATEGORIES)[number];
+
+export const CATEGORY_LABEL: Record<GalleryCategory, string> = {
+  shoes: 'Shoes',
+  bags: 'Bags',
+  'kitchen-decor': 'Kitchen & Decor',
+  makeup: 'Make up',
+};
+
 export type ProductSummary = GalleryProduct & {
   cover: GalleryPhoto;
   real: number;
   reviews: number;
+  /** Null for products of none of the types, such as watches */
+  category: GalleryCategory | null;
 };
 
 export const KIND_LABEL: Record<GalleryKind, string> = {

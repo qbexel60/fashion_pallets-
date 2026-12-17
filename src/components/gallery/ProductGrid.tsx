@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Camera, MessageCircleHeart } from 'lucide-react';
+import CategoryFilter, { useCategory } from './CategoryFilter';
 import FadeImage from './FadeImage';
 import SearchField from './SearchField';
 import SortSelect, { useSortOrder } from './SortSelect';
@@ -12,23 +13,41 @@ import {
   plural,
   productHref,
   sortProducts,
+  type GalleryCategory,
   type ProductSummary,
 } from '@/lib/gallery-shared';
 
 const PAGE_SIZE = 48;
 
-export default function ProductGrid({ products }: { products: ProductSummary[] }) {
+export default function ProductGrid({
+  products,
+  covers,
+}: {
+  products: ProductSummary[];
+  /** Type -> photo shown in its button */
+  covers: Record<GalleryCategory, string>;
+}) {
   const [query, setQuery] = useState('');
+  const [type, setType] = useCategory();
   const [sort, setSort] = useSortOrder();
   const [visible, setVisible] = useState(PAGE_SIZE);
 
+  const inType = useMemo(() => (type ? products.filter((p) => p.category === type) : products), [products, type]);
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return sortProducts(q ? products.filter((p) => matchesProduct(p, q)) : products, sort);
-  }, [products, query, sort]);
+    return sortProducts(q ? inType.filter((p) => matchesProduct(p, q)) : inType, sort);
+  }, [inType, query, sort]);
 
   return (
     <div>
+      <CategoryFilter
+        value={type}
+        onChange={(v) => {
+          setType(v);
+          setVisible(PAGE_SIZE);
+        }}
+        covers={covers}
+      />
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
           <SearchField
@@ -37,7 +56,7 @@ export default function ProductGrid({ products }: { products: ProductSummary[] }
               setQuery(v);
               setVisible(PAGE_SIZE);
             }}
-            placeholder={`Search ${products.length} products`}
+            placeholder={`Search ${inType.length} products`}
           />
           <SortSelect
             value={sort}
@@ -49,7 +68,9 @@ export default function ProductGrid({ products }: { products: ProductSummary[] }
           />
         </div>
         <p className="font-sans text-xs text-white/45">
-          Tap a product to see its real pictures and reviews
+          {type || query.trim()
+            ? `${filtered.length} of ${products.length} products`
+            : 'Tap a product to see its real pictures and reviews'}
         </p>
       </div>
 
