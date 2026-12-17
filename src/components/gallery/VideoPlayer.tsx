@@ -63,6 +63,12 @@ export default function VideoPlayer({ videos, index, onIndex, onClose, names, pr
   const [waiting, setWaiting] = useState(true);
   const [speed, setSpeed] = useState(1);
   const [controls, setControls] = useState(true);
+  // Counts taps on the live controls, so they stay up a while after each one
+  const [touched, setTouched] = useState(0);
+  const wake = () => {
+    setControls(true);
+    setTouched((n) => n + 1);
+  };
   const speedRef = useRef(speed);
   speedRef.current = speed;
 
@@ -150,7 +156,7 @@ export default function VideoPlayer({ videos, index, onIndex, onClose, names, pr
     if (!live || !playing || !controls) return;
     const timer = setTimeout(() => setControls(false), 2800);
     return () => clearTimeout(timer);
-  }, [live, playing, controls]);
+  }, [live, playing, controls, touched]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -227,17 +233,20 @@ export default function VideoPlayer({ videos, index, onIndex, onClose, names, pr
           media={media}
           onToggle={toggle}
           onMute={toggleMute}
-          onSeekBy={seekBy}
+          onSeekBy={(seconds) => {
+            seekBy(seconds);
+            wake();
+          }}
           onSeek={(ratio) => {
             const el = ref.current;
             if (el && el.duration) el.currentTime = ratio * el.duration;
-            setControls(true);
+            wake();
           }}
           onSpeed={() => {
             const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
             setSpeed(next);
             if (ref.current) ref.current.playbackRate = next;
-            setControls(true);
+            wake();
           }}
           onControls={() => setControls((c) => !c)}
           onFullscreen={() => {
@@ -495,9 +504,10 @@ function LiveLayout({
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0, behavior: 'smooth' });
   }, [index]);
-  // The list's other videos, starting after this one
-  const others = [...videos.slice(index + 1), ...videos.slice(0, index)].slice(0, 12);
-  const onlyLives = others.every((v) => v.kind === 'live');
+  // The list's other lives, starting after this one; its other videos when it has no other lives
+  const rest = [...videos.slice(index + 1), ...videos.slice(0, index)];
+  const lives = rest.filter((v) => v.kind === 'live');
+  const others = (lives.length ? lives : rest).slice(0, 12);
 
   return (
     <div className="relative flex h-full flex-col">
@@ -650,7 +660,7 @@ function LiveLayout({
             {others.length > 0 && (
               <>
                 <h3 className="mb-3 mt-6 text-[15px] font-semibold">
-                  {onlyLives ? 'More live videos' : 'More videos'}
+                  {lives.length ? 'More live videos' : 'More videos'}
                 </h3>
                 <div className="space-y-3">
                   {others.map((v) => (
