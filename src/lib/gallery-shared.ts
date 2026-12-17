@@ -15,7 +15,18 @@ export type GalleryPhoto = {
   products?: string[];
 };
 
-export type GalleryProduct = { id: string; name: string; month: string };
+export type GalleryProduct = {
+  id: string;
+  name: string;
+  /** Latest pre-order month, YYYY-MM */
+  month: string;
+  /** Every pre-order month, oldest first, when it was pre-ordered more than once */
+  months?: string[];
+  /** Other names it was pre-ordered under */
+  otherNames?: string[];
+  /** Old IDs that now point to this product */
+  aliases?: string[];
+};
 
 export type ProductSummary = GalleryProduct & {
   cover: GalleryPhoto;
@@ -36,6 +47,13 @@ export function formatMonth(month: string) {
   const [y, m] = month.split('-');
   return m ? `${MONTHS[Number(m) - 1]} ${y}` : month;
 }
+
+/** Every month a product was pre-ordered, oldest first, e.g. ["Jun 2025", "Jul 2026"] */
+export const preOrderMonths = (product: GalleryProduct) => (product.months ?? [product.month]).map(formatMonth);
+
+/** True when the search text matches the product's name or a name it was pre-ordered under */
+export const matchesProduct = (product: GalleryProduct, query: string) =>
+  [product.name, ...(product.otherNames ?? [])].some((name) => name.toLowerCase().includes(query));
 
 /** "2026-09-04" -> "4 Sep 2026" */
 export function formatDate(date: string) {

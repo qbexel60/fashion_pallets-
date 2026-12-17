@@ -13,10 +13,14 @@ export default function PhotoWall({
   kind,
   photos,
   names,
+  searchNames,
 }: {
   kind: GalleryKind;
   photos: GalleryPhoto[];
+  /** Product id -> name, for captions */
   names: Record<string, string>;
+  /** Product id -> every name it was pre-ordered under, lowercased, for search */
+  searchNames: Record<string, string>;
 }) {
   const [query, setQuery] = useState('');
   const [visible, setVisible] = useState(PAGE_SIZE);
@@ -25,8 +29,8 @@ export default function PhotoWall({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return photos;
-    return photos.filter((p) => p.products?.some((id) => names[id]?.toLowerCase().includes(q)));
-  }, [photos, names, query]);
+    return photos.filter((p) => p.products?.some((id) => searchNames[id]?.includes(q)));
+  }, [photos, searchNames, query]);
 
   const items = useMemo(() => filtered.map((photo) => ({ photo, kind })), [filtered, kind]);
 

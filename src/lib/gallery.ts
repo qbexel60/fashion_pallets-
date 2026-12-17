@@ -49,8 +49,22 @@ export function productNames(): Record<string, string> {
   return Object.fromEntries(products.map((p) => [p.id, p.name]));
 }
 
+/** Product id -> every name it was pre-ordered under, lowercased, for search */
+export function productSearchNames(): Record<string, string> {
+  return Object.fromEntries(
+    products.map((p) => [p.id, [p.name, ...(p.otherNames ?? [])].join(' | ').toLowerCase()]),
+  );
+}
+
 export function productIds() {
   return products.map((p) => p.id);
+}
+
+const mergedInto = new Map(products.flatMap((p) => (p.aliases ?? []).map((alias) => [alias, p.id] as const)));
+
+/** The id a product is shown under now: products pre-ordered more than once were merged into one */
+export function currentProductId(id: string) {
+  return mergedInto.get(id) ?? id;
 }
 
 export function productDetail(id: string) {

@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import ProductPhotos from '@/components/gallery/ProductPhotos';
-import { productDetail, productIds, productNames } from '@/lib/gallery';
-import { formatMonth, plural, productHref, type GalleryProduct } from '@/lib/gallery-shared';
+import { currentProductId, productDetail, productIds, productNames } from '@/lib/gallery';
+import { plural, preOrderMonths, productHref, type GalleryProduct } from '@/lib/gallery-shared';
 
 export function generateStaticParams() {
   return productIds().map((id) => ({ id }));
@@ -17,13 +17,16 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { product, real, reviews } = detail;
   return {
     title: `${product.name} · Gallery · Fashion Palette BD`,
-    description: `${product.name}, pre-ordered ${formatMonth(product.month)}. ${plural(real.length, 'real picture')} and ${plural(reviews.length, 'customer review')}.`,
+    description: `${product.name}, pre-ordered ${preOrderMonths(product).join(', ')}. ${plural(real.length, 'real picture')} and ${plural(reviews.length, 'customer review')}.`,
     openGraph: { images: [detail.preOrdered[0]?.url].filter(Boolean) },
   };
 }
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  // Products pre-ordered more than once were merged: old links go to the merged product
+  const current = currentProductId(id);
+  if (current !== id) permanentRedirect(productHref(current));
   const detail = productDetail(id);
   if (!detail) notFound();
   const { product, preOrdered, real, reviews, newer, older } = detail;
@@ -40,7 +43,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
       <header className="pb-10 pt-4 sm:pb-12">
         <p className="font-sans text-xs uppercase tracking-[0.18em] text-white/45">
-          Pre-order · {formatMonth(product.month)}
+          Pre-order · {preOrderMonths(product).join(' · ')}
         </p>
         <h1 className="mt-3 max-w-3xl text-3xl leading-tight tracking-tight sm:text-5xl">{product.name}</h1>
         <div className="mt-5 flex flex-wrap gap-2 font-sans text-xs">
