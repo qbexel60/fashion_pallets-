@@ -65,3 +65,59 @@ export function formatDate(date: string) {
 export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 export const productHref = (id: string) => `/gallery/product/${id}`;
+
+export const SORT_ORDERS = ['newest', 'oldest', 'most-sold', 'least-sold'] as const;
+export type SortOrder = (typeof SORT_ORDERS)[number];
+
+export const SORT_LABEL: Record<SortOrder, string> = {
+  newest: 'Newest',
+  oldest: 'Oldest',
+  'most-sold': 'Most sold',
+  'least-sold': 'Least sold',
+};
+
+/** How well a product sold, going by its real pictures and customer reviews */
+export const soldCount = (product: { real: number; reviews: number }) => product.real + product.reviews;
+
+/**
+ * Products in the chosen order. They come newest first.
+ * Most sold puts newer products first among equals; least sold is its exact reverse, so new pre-orders
+ * that have no real pictures or reviews yet come after older products with none.
+ */
+export function sortProducts(products: ProductSummary[], order: SortOrder): ProductSummary[] {
+  switch (order) {
+    case 'newest':
+      return products;
+    case 'oldest':
+      return [...products].sort((a, b) => a.month.localeCompare(b.month));
+    case 'most-sold':
+      return [...products].sort((a, b) => soldCount(b) - soldCount(a));
+    case 'least-sold':
+      return sortProducts(products, 'most-sold').reverse();
+  }
+}
+
+/**
+ * Real pictures or reviews in the chosen order. They come newest first.
+ * By sales, a product's photos stay together, newest first, and photos of no product go last;
+ * among equals, most sold puts newer products first and least sold older ones.
+ * `sold` is product id -> soldCount.
+ */
+export function sortPhotos(photos: GalleryPhoto[], order: SortOrder, sold: Record<string, number>): GalleryPhoto[] {
+  if (order === 'newest') return photos;
+  if (order === 'oldest') return [...photos].reverse();
+  const sign = order === 'most-sold' ? -1 : 1;
+  // A photo of several products goes with the one that sold best
+  const keyed = photos.map((photo) => ({
+    photo,
+    id: (photo.products ?? []).reduce<string | undefined>(
+      (best, id) => (best === undefined || (sold[id] ?? 0) > (sold[best] ?? 0) ? id : best),
+      undefined,
+    ),
+  }));
+  keyed.sort((a, b) => {
+    if (!a.id || !b.id) return Number(!a.id) - Number(!b.id);
+    return sign * ((sold[a.id] ?? 0) - (sold[b.id] ?? 0) || a.id.localeCompare(b.id));
+  });
+  return keyed.map((k) => k.photo);
+}

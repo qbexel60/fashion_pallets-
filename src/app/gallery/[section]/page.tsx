@@ -9,6 +9,7 @@ import {
   galleryPhotos,
   productNames,
   productSearchNames,
+  productSold,
   productSummaries,
 } from '@/lib/gallery';
 import type { GalleryKind } from '@/lib/gallery-shared';
@@ -45,6 +46,7 @@ export default async function Page({ params }: { params: Promise<{ section: stri
           photos={galleryPhotos(kind)}
           names={productNames()}
           searchNames={productSearchNames()}
+          sold={productSold()}
         />
       )}
     </main>

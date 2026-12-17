@@ -4,7 +4,8 @@ import { useMemo, useState } from 'react';
 import FadeImage from './FadeImage';
 import Lightbox from './Lightbox';
 import SearchField from './SearchField';
-import { KIND_LABEL, type GalleryKind, type GalleryPhoto } from '@/lib/gallery-shared';
+import SortSelect, { useSortOrder } from './SortSelect';
+import { KIND_LABEL, sortPhotos, type GalleryKind, type GalleryPhoto } from '@/lib/gallery-shared';
 
 const PAGE_SIZE = 30;
 
@@ -14,6 +15,7 @@ export default function PhotoWall({
   photos,
   names,
   searchNames,
+  sold,
 }: {
   kind: GalleryKind;
   photos: GalleryPhoto[];
@@ -21,30 +23,43 @@ export default function PhotoWall({
   names: Record<string, string>;
   /** Product id -> every name it was pre-ordered under, lowercased, for search */
   searchNames: Record<string, string>;
+  /** Product id -> how well it sold, for sorting */
+  sold: Record<string, number>;
 }) {
   const [query, setQuery] = useState('');
+  const [sort, setSort] = useSortOrder();
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [open, setOpen] = useState<number | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return photos;
-    return photos.filter((p) => p.products?.some((id) => searchNames[id]?.includes(q)));
-  }, [photos, searchNames, query]);
+    const found = q ? photos.filter((p) => p.products?.some((id) => searchNames[id]?.includes(q))) : photos;
+    return sortPhotos(found, sort, sold);
+  }, [photos, searchNames, query, sort, sold]);
 
   const items = useMemo(() => filtered.map((photo) => ({ photo, kind })), [filtered, kind]);
 
   return (
     <div>
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SearchField
-          value={query}
-          onChange={(v) => {
-            setQuery(v);
-            setVisible(PAGE_SIZE);
-          }}
-          placeholder="Search by product"
-        />
+        <div className="flex items-center gap-2">
+          <SearchField
+            value={query}
+            onChange={(v) => {
+              setQuery(v);
+              setVisible(PAGE_SIZE);
+            }}
+            placeholder="Search by product"
+          />
+          <SortSelect
+            value={sort}
+            onChange={(v) => {
+              setSort(v);
+              setVisible(PAGE_SIZE);
+            }}
+            label={kind === 'reviews' ? 'Sort reviews' : 'Sort photos'}
+          />
+        </div>
         <p className="font-sans text-xs text-white/45">
           {query ? `${filtered.length} of ${photos.length}` : photos.length} {kind === 'reviews' ? 'reviews' : 'photos'}
         </p>
