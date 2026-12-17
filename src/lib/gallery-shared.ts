@@ -2,6 +2,62 @@
 
 export type GalleryKind = 'preOrdered' | 'real' | 'reviews';
 
+/** The gallery's tabs: the three photo kinds, then videos */
+export type GallerySection = GalleryKind | 'videos';
+
+export const VIDEO_KINDS = ['preOrder', 'real', 'review', 'live'] as const;
+export type VideoKind = (typeof VIDEO_KINDS)[number];
+
+export type GalleryVideo = {
+  /** MP4, ready to stream */
+  url: string;
+  /** Cover image, 720px wide */
+  poster: string;
+  /** Small cover image for grids, 360px wide */
+  thumb: string;
+  width: number;
+  height: number;
+  /** Length in seconds */
+  duration: number;
+  /** YYYY-MM-DD, the day it was posted */
+  date: string;
+  kind: VideoKind;
+  /** IDs of the products in the video */
+  products?: string[];
+  /** What the video shows, e.g. "Tea pot unboxing live" */
+  title?: string;
+};
+
+export const VIDEO_KIND_LABEL: Record<VideoKind, string> = {
+  preOrder: 'Pre-order',
+  real: 'Real',
+  review: 'Review',
+  live: 'Live',
+};
+
+/** 75 -> "1:15", 3725 -> "1:02:05" */
+export function formatDuration(seconds: number) {
+  const s = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return h ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`;
+}
+
+/** The name a video goes by in lists: its product's, or its own title when it shows several products or none */
+export function videoName(video: GalleryVideo, names: Record<string, string>) {
+  const ids = (video.products ?? []).filter((id) => names[id]);
+  if (ids.length === 1) return names[ids[0]];
+  return video.title || ids.map((id) => names[id]).join(' + ') || 'Fashion Palette BD';
+}
+
+/** Videos on a product's page: pre-order first, then real, reviews and lives; newest first within each */
+export function productVideoOrder(videos: GalleryVideo[]) {
+  return [...videos].sort(
+    (a, b) => VIDEO_KINDS.indexOf(a.kind) - VIDEO_KINDS.indexOf(b.kind) || b.date.localeCompare(a.date),
+  );
+}
+
 export type GalleryPhoto = {
   /** Full-size image (max 1600px) */
   url: string;

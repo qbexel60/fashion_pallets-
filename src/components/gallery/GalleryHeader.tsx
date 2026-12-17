@@ -1,19 +1,21 @@
+import { Play } from 'lucide-react';
 import TabLink from './TabLink';
-import type { GalleryKind } from '@/lib/gallery-shared';
+import type { GallerySection } from '@/lib/gallery-shared';
 import { cn } from '@/lib/utils';
 
-const TABS: { kind: GalleryKind; label: string }[] = [
-  { kind: 'preOrdered', label: 'Pre-orders' },
-  { kind: 'real', label: 'Real pictures' },
-  { kind: 'reviews', label: 'Reviews' },
+const TABS: { section: GallerySection; label: string }[] = [
+  { section: 'preOrdered', label: 'Pre-orders' },
+  { section: 'real', label: 'Real pictures' },
+  { section: 'reviews', label: 'Reviews' },
+  { section: 'videos', label: 'Videos' },
 ];
 
 export default function GalleryHeader({
   active,
   counts,
 }: {
-  active: GalleryKind;
-  counts: { products: number; real: number; reviews: number };
+  active: GallerySection;
+  counts: { products: number; real: number; reviews: number; videos: number };
 }) {
   return (
     <header className="pb-5 pt-4 sm:pb-10 sm:pt-10">
@@ -27,6 +29,7 @@ export default function GalleryHeader({
           [counts.products, 'products'],
           [counts.real, 'real pictures'],
           [counts.reviews, 'reviews'],
+          [counts.videos, 'videos'],
         ].map(([n, label]) => (
           <div key={label} className="flex items-baseline gap-1.5">
             <dt className="order-2 text-white/45">{label}</dt>
@@ -36,20 +39,21 @@ export default function GalleryHeader({
       </dl>
       <nav
         aria-label="Gallery sections"
-        className="mt-5 inline-flex rounded-full sm:mt-7 bg-white/[0.06] p-1 font-sans ring-1 ring-white/10"
+        className="mt-5 flex w-full rounded-full sm:mt-7 sm:inline-flex sm:w-auto bg-white/[0.06] p-1 font-sans ring-1 ring-white/10"
       >
         {TABS.map((tab) => (
           <TabLink
-            key={tab.kind}
-            href={`/gallery/${tab.kind}`}
-            aria-current={tab.kind === active ? 'page' : undefined}
+            key={tab.section}
+            href={`/gallery/${tab.section}`}
+            aria-current={tab.section === active ? 'page' : undefined}
             className={cn(
-              'rounded-full px-4 py-2 text-[13px] font-medium transition sm:px-5 sm:text-sm',
-              tab.kind === active
+              'flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 py-2 text-[12.5px] font-medium transition sm:flex-none sm:px-5 sm:text-sm',
+              tab.section === active
                 ? 'bg-white text-black shadow-[0_2px_12px_rgba(255,255,255,0.15)]'
                 : 'text-white/65 hover:text-white',
             )}
           >
+            {tab.section === 'videos' && <Play className="h-3 w-3 fill-current" aria-hidden />}
             {tab.label}
           </TabLink>
         ))}
