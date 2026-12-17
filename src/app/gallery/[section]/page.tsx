@@ -5,8 +5,10 @@ import PhotoWall from '@/components/gallery/PhotoWall';
 import ProductGrid from '@/components/gallery/ProductGrid';
 import {
   GALLERY_KINDS,
+  categoryCovers,
   galleryCounts,
   galleryPhotos,
+  productCategories,
   productNames,
   productSearchNames,
   productSold,
@@ -39,7 +41,7 @@ export default async function Page({ params }: { params: Promise<{ section: stri
     <main className="mx-auto max-w-7xl px-4 pb-24 sm:px-6">
       <GalleryHeader active={kind} counts={galleryCounts()} />
       {kind === 'preOrdered' ? (
-        <ProductGrid products={productSummaries()} />
+        <ProductGrid products={productSummaries()} covers={categoryCovers()} />
       ) : (
         <PhotoWall
           kind={kind}
@@ -47,6 +49,8 @@ export default async function Page({ params }: { params: Promise<{ section: stri
           names={productNames()}
           searchNames={productSearchNames()}
           sold={productSold()}
+          categories={productCategories()}
+          covers={categoryCovers()}
         />
       )}
     </main>
