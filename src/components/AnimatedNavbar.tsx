@@ -8,7 +8,7 @@ import { useCart } from './cart/CartContext';
 
 const navItems = [
   { icon: Home, label: 'Home', href: '/' },
-  { icon: Image, label: 'Gallery', href: '/gallery/real' },
+  { icon: Image, label: 'Gallery', href: '/gallery/preOrdered' },
   { icon: ShoppingCart, label: 'Products', href: '/products/list' },
   { icon: Info, label: 'How our Pre-Order Works', href: '/#howitworks' },
   { icon: Phone, label: 'Wanna Pre-Order?', href: '/#contact-form' },
