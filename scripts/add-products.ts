@@ -5,6 +5,7 @@
 // Each entry names its gallery product id ("gallery"): the shop product gets every pre-order photo
 // of that product, in the gallery's order (the cover first), straight from the gallery's R2 copies,
 // so nothing is uploaded. Run `npm run upload-gallery` first when a product's folder has new photos.
+// "photos" keeps only the first that many (the gallery lists the newest pre-order's photos first).
 // A product whose name is already on the shop is updated (photos, price, details), keeping its quantity.
 import { config } from 'dotenv';
 config({ path: '.env.local' });
@@ -14,6 +15,7 @@ import { PrismaClient } from '@prisma/client';
 
 type Entry = {
   gallery: string;
+  photos?: number;
   name: string;
   description: string;
   price: number;
@@ -38,7 +40,10 @@ async function main() {
   const gallery: GalleryFile = JSON.parse(await fs.readFile(GALLERY_FILE, 'utf8'));
 
   for (const e of entries) {
-    const urls = gallery.preOrdered.filter((img) => img.products.includes(e.gallery)).map((img) => img.url);
+    const urls = gallery.preOrdered
+      .filter((img) => img.products.includes(e.gallery))
+      .map((img) => img.url)
+      .slice(0, e.photos);
     if (urls.length === 0) throw new Error(`No gallery photos for "${e.gallery}" (${e.name})`);
 
     const data = {
