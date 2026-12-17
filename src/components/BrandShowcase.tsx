@@ -1,25 +1,25 @@
 import React from 'react';
 import Container from './Container';
 import ShowcaseSection from './ShowcaseSection';
-import { sectionImages } from '@/constants/SectionImages';
+import { galleryCounts, galleryPhotos } from '@/lib/gallery';
 
 const sections = [
   {
     title: 'Pre-Orders Gallery',
-    description: '90+ types of products Pre-Order has taken so far',
-    images: sectionImages.preOrdered,
+    description: `${galleryCounts().products} products pre-ordered so far, each with its real pictures and reviews`,
+    images: galleryPhotos('preOrdered'),
     section: 'preOrdered',
   },
   {
     title: 'Real Pictures Gallery',
     description: 'Real pictures of pre-ordered products after arriving in Bangladesh',
-    images: sectionImages.real,
+    images: galleryPhotos('real'),
     section: 'real',
   },
   {
     title: 'Reviews',
     description: '1000+ reviews from our satisfied customers',
-    images: sectionImages.reviews,
+    images: galleryPhotos('reviews'),
     section: 'reviews',
   },
 ];

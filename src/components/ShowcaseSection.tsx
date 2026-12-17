@@ -1,4 +1,4 @@
-import { SectionImage } from '@/constants/SectionImages';
+import type { GalleryPhoto } from '@/lib/gallery-shared';
 import { cn } from '@/lib/utils';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -15,7 +15,7 @@ export default function ShowcaseSection({
   title: string;
   description: string;
   section: string;
-  images?: SectionImage[];
+  images?: GalleryPhoto[];
 }) {
   const imagesLengthShorten = images?.slice(0, 3);
   return (
@@ -44,16 +44,16 @@ function RenderImage({
   image,
   section,
 }: {
-  image: SectionImage;
+  image: GalleryPhoto;
   section: string;
 }) {
   const aspectRatio = section === 'reviews' ? 'aspect-[9/16]' : 'aspect-[1/1]';
   return (
     <div>
       <Image
-        src={image.thumb ?? image.url}
+        src={image.thumb}
         className={cn('rounded-lg object-cover w-full', aspectRatio)}
-        alt={image.name}
+        alt={section === 'reviews' ? 'Customer review' : section === 'real' ? 'Real picture' : 'Pre-order product'}
         width={300}
         height={300}
         unoptimized
