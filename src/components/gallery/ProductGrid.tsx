@@ -5,30 +5,49 @@ import Link from 'next/link';
 import { Camera, MessageCircleHeart } from 'lucide-react';
 import FadeImage from './FadeImage';
 import SearchField from './SearchField';
-import { formatMonth, matchesProduct, plural, productHref, type ProductSummary } from '@/lib/gallery-shared';
+import SortSelect, { useSortOrder } from './SortSelect';
+import {
+  formatMonth,
+  matchesProduct,
+  plural,
+  productHref,
+  sortProducts,
+  type ProductSummary,
+} from '@/lib/gallery-shared';
 
 const PAGE_SIZE = 48;
 
 export default function ProductGrid({ products }: { products: ProductSummary[] }) {
   const [query, setQuery] = useState('');
+  const [sort, setSort] = useSortOrder();
   const [visible, setVisible] = useState(PAGE_SIZE);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? products.filter((p) => matchesProduct(p, q)) : products;
-  }, [products, query]);
+    return sortProducts(q ? products.filter((p) => matchesProduct(p, q)) : products, sort);
+  }, [products, query, sort]);
 
   return (
     <div>
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <SearchField
-          value={query}
-          onChange={(v) => {
-            setQuery(v);
-            setVisible(PAGE_SIZE);
-          }}
-          placeholder={`Search ${products.length} products`}
-        />
+        <div className="flex items-center gap-2">
+          <SearchField
+            value={query}
+            onChange={(v) => {
+              setQuery(v);
+              setVisible(PAGE_SIZE);
+            }}
+            placeholder={`Search ${products.length} products`}
+          />
+          <SortSelect
+            value={sort}
+            onChange={(v) => {
+              setSort(v);
+              setVisible(PAGE_SIZE);
+            }}
+            label="Sort products"
+          />
+        </div>
         <p className="font-sans text-xs text-white/45">
           Tap a product to see its real pictures and reviews
         </p>
