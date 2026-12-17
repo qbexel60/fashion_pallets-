@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import ProductPhotos from '@/components/gallery/ProductPhotos';
-import { currentProductId, productDetail, productIds, productNames } from '@/lib/gallery';
+import ProductVideos from '@/components/gallery/ProductVideos';
+import { currentProductId, productCovers, productDetail, productIds, productNames } from '@/lib/gallery';
 import { plural, preOrderMonths, productHref, type GalleryProduct } from '@/lib/gallery-shared';
 
 export function generateStaticParams() {
@@ -14,10 +15,15 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const detail = productDetail(id);
   if (!detail) return {};
-  const { product, real, reviews } = detail;
+  const { product, real, reviews, videos } = detail;
+  const counts = [
+    plural(real.length, 'real picture'),
+    ...(videos.length ? [plural(videos.length, 'video')] : []),
+    plural(reviews.length, 'customer review'),
+  ];
   return {
     title: `${product.name} · Gallery · Fashion Palette BD`,
-    description: `${product.name}, pre-ordered ${preOrderMonths(product).join(', ')}. ${plural(real.length, 'real picture')} and ${plural(reviews.length, 'customer review')}.`,
+    description: `${product.name}, pre-ordered ${preOrderMonths(product).join(', ')}. ${counts.slice(0, -1).join(', ')} and ${counts.at(-1)}.`,
     openGraph: { images: [detail.preOrdered[0]?.url].filter(Boolean) },
   };
 }
@@ -29,7 +35,13 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (current !== id) permanentRedirect(productHref(current));
   const detail = productDetail(id);
   if (!detail) notFound();
-  const { product, preOrdered, real, reviews, newer, older } = detail;
+  const { product, preOrdered, real, reviews, videos, newer, older } = detail;
+  const names = productNames();
+  // Small photos of the products in its videos, for the video player
+  const allCovers = productCovers();
+  const covers = Object.fromEntries(
+    [...new Set(videos.flatMap((v) => v.products ?? []))].map((pid) => [pid, allCovers[pid]]),
+  );
 
   return (
     <main className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
@@ -49,6 +61,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         <div className="mt-5 flex flex-wrap gap-2 font-sans text-xs">
           {[
             plural(preOrdered.length, 'photo'),
+            ...(videos.length ? [plural(videos.length, 'video')] : []),
             plural(real.length, 'real picture'),
             plural(reviews.length, 'review'),
           ].map((text) => {
@@ -64,7 +77,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
       <ProductPhotos
         name={product.name}
-        names={productNames()}
+        names={names}
+        afterPreOrdered={<ProductVideos productId={product.id} videos={videos} names={names} productCovers={covers} />}
         sections={[
           { kind: 'preOrdered', title: 'Pre-order photos', photos: preOrdered },
           { kind: 'real', title: 'Real pictures', photos: real },
@@ -96,15 +110,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   );
 }
 
-function Neighbour({
-  product,
-  label,
-  align,
-}: {
-  product?: GalleryProduct;
-  label: string;
-  align: 'left' | 'right';
-}) {
+function Neighbour({ product, label, align }: { product?: GalleryProduct; label: string; align: 'left' | 'right' }) {
   if (!product) return <span />;
   return (
     <Link

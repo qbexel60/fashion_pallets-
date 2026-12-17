@@ -10,6 +10,7 @@
     "create-user": "tsx scripts/create-user.ts",
     "test-r2": "tsx scripts/test-r2.ts",
     "upload-gallery": "tsx scripts/upload-gallery.ts",
+    "upload-videos": "tsx scripts/upload-videos.ts",
     "add-products": "tsx scripts/add-products.ts"
   },
   "dependencies": {

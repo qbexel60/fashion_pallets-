@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { Fragment, useMemo, useState, type ReactNode } from 'react';
 import FadeImage from './FadeImage';
 import Lightbox, { type LightboxItem } from './Lightbox';
 import { KIND_LABEL, type GalleryKind, type GalleryPhoto } from '@/lib/gallery-shared';
@@ -14,10 +14,13 @@ export default function ProductPhotos({
   name,
   names,
   sections,
+  afterPreOrdered,
 }: {
   name: string;
   names: Record<string, string>;
   sections: { kind: GalleryKind; title: string; photos: GalleryPhoto[] }[];
+  /** Shown between the pre-order photos and the real pictures (the product's videos) */
+  afterPreOrdered?: ReactNode;
 }) {
   const [open, setOpen] = useState<number | null>(null);
   const [visible, setVisible] = useState<Partial<Record<GalleryKind, number>>>({});
@@ -47,59 +50,61 @@ export default function ProductPhotos({
     <div className="space-y-14">
       {sections.map((section, sectionIndex) => {
         const start = starts[sectionIndex];
-        if (!section.photos.length) return null;
+        const after = section.kind === 'preOrdered' && afterPreOrdered;
+        if (!section.photos.length) return after ? <Fragment key={section.kind}>{after}</Fragment> : null;
         const square = section.kind === 'preOrdered';
         const limit = shown(section.kind);
         return (
-          <section key={section.kind}>
-            <h2 className="mb-5 flex items-baseline gap-3 font-sans text-lg font-semibold text-white">
-              {section.title}
-              <span className="text-sm font-normal text-white/40">{section.photos.length}</span>
-            </h2>
-            <div
-              className={cn(
-                square
-                  ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4'
-                  : 'columns-2 gap-3 sm:columns-3 sm:gap-4 lg:columns-4',
-              )}
-            >
-              {section.photos.slice(0, limit).map((photo, i) => (
-                <button
-                  key={photo.url}
-                  type="button"
-                  onClick={() => openAt(start + i)}
-                  className={cn(
-                    'group relative block w-full overflow-hidden rounded-2xl bg-white/[0.04] ring-1 ring-white/10',
-                    square ? 'aspect-square' : 'mb-3 [break-inside:avoid] sm:mb-4',
-                  )}
-                >
-                  <FadeImage
-                    src={photo.thumb}
-                    alt={`${name}: ${KIND_LABEL[section.kind].toLowerCase()}`}
-                    {...(square
-                      ? { fill: true, sizes: '(min-width: 640px) 33vw, 50vw' }
-                      : { width: photo.width, height: photo.height })}
-                    priority={start + i < 3}
+          <Fragment key={section.kind}>
+            <section>
+              <h2 className="mb-5 flex items-baseline gap-3 font-sans text-lg font-semibold text-white">
+                {section.title}
+                <span className="text-sm font-normal text-white/40">{section.photos.length}</span>
+              </h2>
+              <div
+                className={cn(
+                  square
+                    ? 'grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4'
+                    : 'columns-2 gap-3 sm:columns-3 sm:gap-4 lg:columns-4',
+                )}
+              >
+                {section.photos.slice(0, limit).map((photo, i) => (
+                  <button
+                    key={photo.url}
+                    type="button"
+                    onClick={() => openAt(start + i)}
                     className={cn(
-                      'group-hover:scale-[1.03]',
-                      square ? 'object-cover' : 'h-auto w-full',
+                      'group relative block w-full overflow-hidden rounded-2xl bg-white/[0.04] ring-1 ring-white/10',
+                      square ? 'aspect-square' : 'mb-3 [break-inside:avoid] sm:mb-4',
                     )}
-                  />
-                </button>
-              ))}
-            </div>
-            {limit < section.photos.length && (
-              <div className="mt-6 flex justify-center">
-                <button
-                  type="button"
-                  onClick={() => setVisible((v) => ({ ...v, [section.kind]: limit + PAGE_SIZE }))}
-                  className="rounded-full px-6 py-2.5 font-sans text-sm font-medium text-white ring-1 ring-white/20 transition hover:bg-white hover:text-black"
-                >
-                  Show more · {section.photos.length - limit} left
-                </button>
+                  >
+                    <FadeImage
+                      src={photo.thumb}
+                      alt={`${name}: ${KIND_LABEL[section.kind].toLowerCase()}`}
+                      {...(square
+                        ? { fill: true, sizes: '(min-width: 640px) 33vw, 50vw' }
+                        : { width: photo.width, height: photo.height })}
+                      priority={start + i < 3}
+                      className={cn('group-hover:scale-[1.03]', square ? 'object-cover' : 'h-auto w-full')}
+                    />
+                  </button>
+                ))}
               </div>
-            )}
-          </section>
+              {limit < section.photos.length && (
+                <div className="mt-6 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => setVisible((v) => ({ ...v, [section.kind]: limit + PAGE_SIZE }))}
+                    className="rounded-full px-6 py-2.5 font-sans text-sm font-medium text-white ring-1 ring-white/20 transition hover:bg-white hover:text-black"
+                  >
+                    Show more · {section.photos.length - limit} left
+                  </button>
+                </div>
+              )}
+            </section>
+            {/* Its own key: an element from the server page can arrive unresolved, and React checks list keys then */}
+            {after && <Fragment key="after">{after}</Fragment>}
+          </Fragment>
         );
       })}
 
