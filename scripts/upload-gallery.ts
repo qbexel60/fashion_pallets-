@@ -3,7 +3,8 @@
 //   npm run upload-gallery -- "<photos folder>"
 //
 // The photos folder has one subfolder per gallery, picked by its leading number:
-//   1 ... -> Pre-Orders     (one subfolder per product, e.g. "2026-07 Quilted chain shoulder bag")
+//   1 ... -> Pre-Orders     (one subfolder per product, e.g. "2026-07 Quilted chain shoulder bag",
+//                            with every photo of the product numbered 1, 2, 3... ; 2 is its cover)
 //   2 ... -> Real Pictures
 //   3 ... -> Reviews
 // Each photo is resized to a full-size image (max 1600px) and a thumbnail (600px wide), both WebP.
@@ -105,6 +106,24 @@ function productFolder(sectionDir: string, file: string) {
   return folder && folder !== '.' ? folder.split(path.sep)[0] : undefined;
 }
 
+// Newest first: folder and file names start with dates. Inside a pre-order product folder,
+// 2 (the cover) and 1 come first, as before the rest of the post's photos were added,
+// then 3, 4, 5... in the order they were posted.
+function photoOrder(sectionDir: string) {
+  const rank = (file: string) => {
+    const n = Number(path.parse(file).name);
+    return Number.isNaN(n) ? Infinity : n <= 2 ? -n : n;
+  };
+  return (a: string, b: string) => {
+    const [relA, relB] = [path.relative(sectionDir, a), path.relative(sectionDir, b)];
+    const folder = productFolder(sectionDir, a);
+    if (folder && folder === productFolder(sectionDir, b)) {
+      return rank(a) - rank(b) || relA.localeCompare(relB, undefined, { numeric: true });
+    }
+    return relB.localeCompare(relA, undefined, { numeric: true });
+  };
+}
+
 // A 256-bit fingerprint of how a photo looks, to spot the same photo saved twice in different files
 async function fingerprint(file: string) {
   const { data, info } = await sharp(file, { failOn: 'none' })
@@ -193,10 +212,9 @@ async function main() {
     if (!section) continue;
     const sectionDir = path.join(root, entry.name);
 
-    // Newest first: folder/file names start with dates
     const files = (await listImages(sectionDir))
       .filter((file) => !hidden.has(rel(file)))
-      .sort((a, b) => path.relative(sectionDir, b).localeCompare(path.relative(sectionDir, a), undefined, { numeric: true }));
+      .sort(photoOrder(sectionDir));
     console.log(`${entry.name} -> ${section}: ${files.length} photos`);
 
     const images: GalleryImage[] = new Array(files.length);
@@ -257,9 +275,10 @@ async function main() {
     let kept = [...byUrl.values()];
 
     // A merged product often has the same supplier photo in each of its folders, saved a little
-    // differently -> keep the newest one
+    // differently -> keep the newest one. Photos in one folder are never compared: they are
+    // different shots of the item, such as each colour, and can look alike to the fingerprint.
     if (section === 'preOrdered' && mergedIds.size) {
-      const printsBy = new Map<string, string[]>();
+      const printsBy = new Map<string, { folder?: string; print: string }[]>();
       const unique: GalleryImage[] = [];
       for (const img of kept) {
         const id = img.products?.length === 1 ? img.products[0] : undefined;
@@ -267,13 +286,15 @@ async function main() {
           unique.push(img);
           continue;
         }
-        const print = await fingerprint(fileOf.get(img.url)!);
+        const file = fileOf.get(img.url)!;
+        const folder = productFolder(sectionDir, file);
+        const print = await fingerprint(file);
         const prints = printsBy.get(id) ?? [];
-        if (prints.some((p) => looksSame(p, print))) {
+        if (prints.some((p) => p.folder !== folder && looksSame(p.print, print))) {
           lookAlikes++;
           continue;
         }
-        printsBy.set(id, [...prints, print]);
+        printsBy.set(id, [...prints, { folder, print }]);
         unique.push(img);
       }
       kept = unique;
