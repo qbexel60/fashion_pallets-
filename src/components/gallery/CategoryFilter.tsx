@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 /** The chosen type, kept in the address (?type=shoes); null shows every type */
 export const useCategory = () => useUrlParam('type', GALLERY_CATEGORIES);
 
-/** Shoes / Bags / Kitchen & Decor / Make up: round photo buttons. Tapping the chosen one again shows everything. */
+/** One round photo button per type, in one row. Tapping the chosen one again shows everything. */
 export default function CategoryFilter({
   value,
   onChange,
@@ -21,7 +21,7 @@ export default function CategoryFilter({
   covers: Record<GalleryCategory, string>;
 }) {
   return (
-    <div role="group" aria-label="Show one type" className="mb-7 grid grid-cols-4 gap-2 sm:flex sm:gap-4">
+    <div role="group" aria-label="Show one type" className="mb-4 grid grid-cols-5 gap-1.5 sm:mb-7 sm:flex sm:gap-4">
       {GALLERY_CATEGORIES.map((category) => {
         const active = value === category;
         return (
@@ -30,12 +30,12 @@ export default function CategoryFilter({
             type="button"
             aria-pressed={active}
             onClick={() => onChange(active ? null : category)}
-            className="group flex flex-col items-center gap-2 font-sans sm:w-24"
+            className="group flex min-w-0 flex-col items-center gap-1.5 font-sans sm:w-24 sm:gap-2"
           >
-            <span className="relative">
+            <span className="relative w-[calc(100%_-_8px)] max-w-[52px] sm:max-w-[64px]">
               <span
                 className={cn(
-                  'relative block h-16 w-16 overflow-hidden rounded-full bg-white/[0.06] ring-offset-2 ring-offset-[#030507] transition duration-300',
+                  'relative block aspect-square overflow-hidden rounded-full bg-white/[0.06] ring-offset-2 ring-offset-[#030507] transition duration-300',
                   active ? 'ring-2 ring-white' : 'ring-1 ring-white/15 group-hover:ring-white/40',
                   value && !active && 'opacity-45 group-hover:opacity-80',
                 )}
@@ -51,14 +51,14 @@ export default function CategoryFilter({
                 )}
               </span>
               {active && (
-                <span className="absolute -right-1 -top-1 grid h-5 w-5 place-items-center rounded-full bg-white text-black shadow">
-                  <X className="h-3 w-3" strokeWidth={3} />
+                <span className="absolute -right-1 -top-1 grid h-4 w-4 place-items-center rounded-full bg-white text-black shadow sm:h-5 sm:w-5">
+                  <X className="h-2.5 w-2.5 sm:h-3 sm:w-3" strokeWidth={3} />
                 </span>
               )}
             </span>
             <span
               className={cn(
-                'text-center text-xs leading-tight transition',
+                'text-center text-[11px] leading-tight transition sm:text-xs',
                 active ? 'font-semibold text-white' : 'text-white/60 group-hover:text-white/90',
               )}
             >

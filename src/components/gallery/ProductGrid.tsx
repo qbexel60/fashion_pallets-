@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Camera, MessageCircleHeart } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import CategoryFilter, { useCategory } from './CategoryFilter';
 import FadeImage from './FadeImage';
 import SearchField from './SearchField';
@@ -48,7 +49,7 @@ export default function ProductGrid({
         }}
         covers={covers}
       />
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-5 flex flex-col gap-2 sm:mb-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
           <SearchField
             value={query}
@@ -67,7 +68,7 @@ export default function ProductGrid({
             label="Sort products"
           />
         </div>
-        <p className="font-sans text-xs text-white/45">
+        <p className={cn('font-sans text-xs text-white/45', !query.trim() && 'hidden sm:block')}>
           {type || query.trim()
             ? `${filtered.length} of ${products.length} products`
             : 'Tap a product to see its real pictures and reviews'}

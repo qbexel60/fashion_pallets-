@@ -16,13 +16,13 @@ export default function GalleryHeader({
   counts: { products: number; real: number; reviews: number };
 }) {
   return (
-    <header className="pb-8 pt-6 sm:pb-10 sm:pt-10">
+    <header className="pb-5 pt-4 sm:pb-10 sm:pt-10">
       <h1 className="text-4xl tracking-tight sm:text-6xl">Gallery</h1>
-      <p className="mt-3 max-w-xl font-sans text-sm leading-relaxed text-white/55 sm:text-base">
+      <p className="mt-2 max-w-xl font-sans sm:mt-3 text-sm leading-relaxed text-white/55 sm:text-base">
         Every product we have brought from China, with real pictures after it arrived and what our
         customers said about it.
       </p>
-      <dl className="mt-5 flex flex-wrap gap-x-6 gap-y-1 font-sans text-sm">
+      <dl className="mt-3 flex sm:mt-5 flex-wrap gap-x-6 gap-y-1 font-sans text-sm">
         {[
           [counts.products, 'products'],
           [counts.real, 'real pictures'],
@@ -36,7 +36,7 @@ export default function GalleryHeader({
       </dl>
       <nav
         aria-label="Gallery sections"
-        className="mt-7 inline-flex rounded-full bg-white/[0.06] p-1 font-sans ring-1 ring-white/10"
+        className="mt-5 inline-flex rounded-full sm:mt-7 bg-white/[0.06] p-1 font-sans ring-1 ring-white/10"
       >
         {TABS.map((tab) => (
           <TabLink

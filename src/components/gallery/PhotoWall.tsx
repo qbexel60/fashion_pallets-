@@ -14,6 +14,7 @@ import {
   type GalleryKind,
   type GalleryPhoto,
 } from '@/lib/gallery-shared';
+import { cn } from '@/lib/utils';
 
 const PAGE_SIZE = 30;
 
@@ -46,15 +47,15 @@ export default function PhotoWall({
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [open, setOpen] = useState<number | null>(null);
 
+  const inType = useMemo(
+    () => (type ? photos.filter((p) => p.products?.some((id) => categories[id] === type)) : photos),
+    [photos, categories, type],
+  );
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const found = photos.filter(
-      (p) =>
-        (!type || p.products?.some((id) => categories[id] === type)) &&
-        (!q || p.products?.some((id) => searchNames[id]?.includes(q))),
-    );
+    const found = q ? inType.filter((p) => p.products?.some((id) => searchNames[id]?.includes(q))) : inType;
     return sortPhotos(found, sort, sold);
-  }, [photos, searchNames, categories, type, query, sort, sold]);
+  }, [inType, searchNames, query, sort, sold]);
 
   const items = useMemo(() => filtered.map((photo) => ({ photo, kind })), [filtered, kind]);
 
@@ -70,7 +71,7 @@ export default function PhotoWall({
         }}
         covers={covers}
       />
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-5 flex flex-col gap-2 sm:mb-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2">
           <SearchField
             value={query}
@@ -78,7 +79,7 @@ export default function PhotoWall({
               setQuery(v);
               setVisible(PAGE_SIZE);
             }}
-            placeholder="Search by product"
+            placeholder={`Search ${inType.length} ${noun}`}
           />
           <SortSelect
             value={sort}
@@ -89,7 +90,7 @@ export default function PhotoWall({
             label={kind === 'reviews' ? 'Sort reviews' : 'Sort photos'}
           />
         </div>
-        <p className="font-sans text-xs text-white/45">
+        <p className={cn('font-sans text-xs text-white/45', !query.trim() && 'hidden sm:block')}>
           {type || query.trim() ? `${filtered.length} of ${photos.length}` : photos.length} {noun}
         </p>
       </div>
