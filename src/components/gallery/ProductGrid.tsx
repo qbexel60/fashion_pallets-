@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Camera, MessageCircleHeart } from 'lucide-react';
 import FadeImage from './FadeImage';
 import SearchField from './SearchField';
-import { formatMonth, plural, productHref, type ProductSummary } from '@/lib/gallery-shared';
+import { formatMonth, matchesProduct, plural, productHref, type ProductSummary } from '@/lib/gallery-shared';
 
 const PAGE_SIZE = 48;
 
@@ -15,7 +15,7 @@ export default function ProductGrid({ products }: { products: ProductSummary[] }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return q ? products.filter((p) => p.name.toLowerCase().includes(q)) : products;
+    return q ? products.filter((p) => matchesProduct(p, q)) : products;
   }, [products, query]);
 
   return (

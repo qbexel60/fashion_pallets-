@@ -8,6 +8,7 @@ import {
   galleryCounts,
   galleryPhotos,
   productNames,
+  productSearchNames,
   productSummaries,
 } from '@/lib/gallery';
 import type { GalleryKind } from '@/lib/gallery-shared';
@@ -39,7 +40,12 @@ export default async function Page({ params }: { params: Promise<{ section: stri
       {kind === 'preOrdered' ? (
         <ProductGrid products={productSummaries()} />
       ) : (
-        <PhotoWall kind={kind} photos={galleryPhotos(kind)} names={productNames()} />
+        <PhotoWall
+          kind={kind}
+          photos={galleryPhotos(kind)}
+          names={productNames()}
+          searchNames={productSearchNames()}
+        />
       )}
     </main>
   );

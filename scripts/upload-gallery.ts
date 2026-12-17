@@ -9,8 +9,12 @@
 // Each photo is resized to a full-size image (max 1600px) and a thumbnail (600px wide), both WebP.
 // Files are named by their content, so running it again only uploads new photos. Newest photos come first.
 //
-// Each pre-order product folder becomes a gallery product. scripts/gallery-links.json says which
-// product(s) each real picture and review shows, e.g. {"2 Real pictures/2026-09-04_0691.jpg": ["2026-07 Quilted chain shoulder bag"]}.
+// Each pre-order product folder becomes a gallery product. scripts/gallery-links.json has three parts:
+//   "photos":      which product folder(s) each real picture and review shows,
+//                  e.g. {"2 Real pictures/2026-09-04_0691.jpg": ["2026-07 Quilted chain shoulder bag"]}
+//   "sameProduct": folders that are the same item pre-ordered again, shown as one product,
+//                  e.g. {"2026-04 Women's breachlet pearl watch": "2026-05 Heart pearl bracelet watch"}
+//   "hidden":      photos to leave out, e.g. ["1 Pre-order products/2026-08 Monogram shoulder bag/2.jpg"]
 import { config } from 'dotenv';
 config({ path: '.env.local' });
 
@@ -22,7 +26,23 @@ import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s
 
 type Section = 'preOrdered' | 'real' | 'reviews';
 type GalleryImage = { url: string; thumb: string; width: number; height: number; date?: string; products?: string[] };
-type GalleryProduct = { id: string; name: string; month: string };
+type GalleryProduct = {
+  id: string;
+  name: string;
+  /** Latest pre-order month */
+  month: string;
+  /** Every pre-order month, oldest first, when there is more than one */
+  months?: string[];
+  /** Names of the folders merged into this product */
+  otherNames?: string[];
+  /** IDs of the folders merged into this product, so their old links still work */
+  aliases?: string[];
+};
+type Links = {
+  photos?: Record<string, string[]>;
+  sameProduct?: Record<string, string>;
+  hidden?: string[];
+};
 
 const SECTION_BY_PREFIX: Record<string, Section> = { '1': 'preOrdered', '2': 'real', '3': 'reviews' };
 const IMAGE_EXT = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif']);
@@ -32,6 +52,8 @@ const LINKS_FILE = path.join('scripts', 'gallery-links.json');
 // "2026-07 Quilted chain shoulder bag" -> "2026-07-quilted-chain-shoulder-bag"
 const productId = (folder: string) =>
   folder.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const nameOf = (folder: string) => folder.replace(/^\d{4}-\d{2}\s+/, '');
+const monthOf = (folder: string) => folder.match(/^\d{4}-\d{2}/)?.[0] ?? '';
 
 for (const k of ['R2_ACCOUNT_ID', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'R2_BUCKET_NAME', 'R2_PUBLIC_URL']) {
   if (!process.env[k]) throw new Error(`${k} is missing in .env.local`);
@@ -83,6 +105,26 @@ function productFolder(sectionDir: string, file: string) {
   return folder && folder !== '.' ? folder.split(path.sep)[0] : undefined;
 }
 
+// A 256-bit fingerprint of how a photo looks, to spot the same photo saved twice in different files
+async function fingerprint(file: string) {
+  const { data, info } = await sharp(file, { failOn: 'none' })
+    .rotate()
+    .flatten({ background: '#ffffff' })
+    .grayscale()
+    .resize(17, 16, { fit: 'fill' })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  let bits = '';
+  for (let row = 0; row < 16; row++) {
+    for (let col = 0; col < 16; col++) {
+      const i = (row * 17 + col) * info.channels;
+      bits += data[i] > data[i + info.channels] ? '1' : '0';
+    }
+  }
+  return bits;
+}
+const looksSame = (a: string, b: string) => [...a].filter((bit, i) => bit !== b[i]).length <= 20;
+
 // Sizes of photos already uploaded by an earlier run, so they aren't processed again
 const known = new Map<string, { width: number; height: number }>();
 
@@ -128,11 +170,23 @@ async function processImage(section: Section, file: string): Promise<GalleryImag
 
 async function main() {
   const root = path.resolve(process.argv[2] ?? path.join('..', 'Fashion Palette BD photos'));
-  const links: Record<string, string[]> = JSON.parse(await fs.readFile(LINKS_FILE, 'utf8').catch(() => '{}'));
+  const links: Links = JSON.parse(await fs.readFile(LINKS_FILE, 'utf8').catch(() => '{}'));
+  const sameProduct = links.sameProduct ?? {};
+  const hidden = new Set(links.hidden ?? []);
+  // The folder a product is shown under, after merging the same item pre-ordered again
+  const shownUnder = (folder: string) => {
+    for (let hops = 0; hops < 10 && sameProduct[folder]; hops++) folder = sameProduct[folder];
+    return folder;
+  };
+  const mergedIds = new Set(Object.keys(sameProduct).map((folder) => productId(shownUnder(folder))));
+  const rel = (file: string) => path.relative(root, file).split(path.sep).join('/');
+
   await loadKnownSizes();
   const result: Record<Section, GalleryImage[]> = { preOrdered: [], real: [], reviews: [] };
   const products = new Map<string, GalleryProduct>();
   const unknownLinks = new Set<string>();
+  const fileOf = new Map<string, string>();
+  let lookAlikes = 0;
 
   for (const entry of await fs.readdir(root, { withFileTypes: true })) {
     const section = entry.isDirectory() ? SECTION_BY_PREFIX[entry.name.trim()[0]] : undefined;
@@ -140,9 +194,9 @@ async function main() {
     const sectionDir = path.join(root, entry.name);
 
     // Newest first: folder/file names start with dates
-    const files = (await listImages(sectionDir)).sort((a, b) =>
-      path.relative(sectionDir, b).localeCompare(path.relative(sectionDir, a), undefined, { numeric: true }),
-    );
+    const files = (await listImages(sectionDir))
+      .filter((file) => !hidden.has(rel(file)))
+      .sort((a, b) => path.relative(sectionDir, b).localeCompare(path.relative(sectionDir, a), undefined, { numeric: true }));
     console.log(`${entry.name} -> ${section}: ${files.length} photos`);
 
     const images: GalleryImage[] = new Array(files.length);
@@ -155,6 +209,7 @@ async function main() {
           const i = next++;
           try {
             const image = await processImage(section, files[i]);
+            fileOf.set(image.url, files[i]);
             const date = path.basename(files[i]).match(/^\d{4}-\d{2}-\d{2}/)?.[0];
             if (date) image.date = date;
             let folders: string[] = [];
@@ -162,12 +217,12 @@ async function main() {
               const folder = productFolder(sectionDir, files[i]);
               if (folder) folders = [folder];
             } else {
-              folders = links[path.relative(root, files[i]).split(path.sep).join('/')] ?? [];
+              folders = links.photos?.[rel(files[i])] ?? [];
             }
-            if (folders.length) image.products = folders.map(productId);
+            if (folders.length) image.products = [...new Set(folders.map((f) => productId(shownUnder(f))))];
             images[i] = image;
           } catch (e) {
-            failed.push(`${path.relative(root, files[i])}: ${(e as Error).message}`);
+            failed.push(`${rel(files[i])}: ${(e as Error).message}`);
           }
           if (++done % 100 === 0 || done === files.length) console.log(`  ${done}/${files.length}`);
         }
@@ -177,12 +232,16 @@ async function main() {
     if (section === 'preOrdered') {
       for (const file of files) {
         const folder = productFolder(sectionDir, file);
-        if (folder && !products.has(productId(folder))) {
-          products.set(productId(folder), {
-            id: productId(folder),
-            name: folder.replace(/^\d{4}-\d{2}\s+/, ''),
-            month: folder.match(/^\d{4}-\d{2}/)?.[0] ?? '',
-          });
+        if (!folder) continue;
+        const main = shownUnder(folder);
+        const id = productId(main);
+        const product = products.get(id) ?? { id, name: nameOf(main), month: monthOf(main) };
+        products.set(id, product);
+        if (folder === main) continue;
+        product.aliases = [...new Set([...(product.aliases ?? []), productId(folder)])];
+        product.months = [...new Set([...(product.months ?? [product.month]), monthOf(folder)])].sort();
+        if (nameOf(folder).toLowerCase() !== product.name.toLowerCase()) {
+          product.otherNames = [...new Set([...(product.otherNames ?? []), nameOf(folder)])];
         }
       }
     }
@@ -195,8 +254,38 @@ async function main() {
       if (!seen) byUrl.set(img.url, img);
       else if (img.products) seen.products = [...new Set([...(seen.products ?? []), ...img.products])];
     }
-    result[section] = [...byUrl.values()];
+    let kept = [...byUrl.values()];
+
+    // A merged product often has the same supplier photo in each of its folders, saved a little
+    // differently -> keep the newest one
+    if (section === 'preOrdered' && mergedIds.size) {
+      const printsBy = new Map<string, string[]>();
+      const unique: GalleryImage[] = [];
+      for (const img of kept) {
+        const id = img.products?.length === 1 ? img.products[0] : undefined;
+        if (!id || !mergedIds.has(id)) {
+          unique.push(img);
+          continue;
+        }
+        const print = await fingerprint(fileOf.get(img.url)!);
+        const prints = printsBy.get(id) ?? [];
+        if (prints.some((p) => looksSame(p, print))) {
+          lookAlikes++;
+          continue;
+        }
+        printsBy.set(id, [...prints, print]);
+        unique.push(img);
+      }
+      kept = unique;
+    }
+    result[section] = kept;
     if (failed.length) console.log(`  ${failed.length} failed:\n   ` + failed.join('\n   '));
+  }
+
+  for (const product of products.values()) {
+    if (!product.months) continue;
+    product.month = product.months[product.months.length - 1];
+    if (product.months.length < 2) delete product.months;
   }
 
   for (const section of ['real', 'reviews'] as const) {
@@ -211,11 +300,14 @@ async function main() {
   }
   if (unknownLinks.size) console.log(`Links to unknown product folders (ignored): ${[...unknownLinks].join(', ')}`);
 
-  const out = { products: [...products.values()], ...result };
+  // Newest first, by the latest month each product was pre-ordered
+  const productList = [...products.values()].sort((a, b) => b.month.localeCompare(a.month));
+  const out = { products: productList, ...result };
   await fs.writeFile(OUT_FILE, JSON.stringify(out) + '\n');
   const linked = (s: Section) => result[s].filter((i) => i.products?.length).length;
   console.log(
-    `\nWrote ${OUT_FILE}: ${products.size} products, preOrdered ${result.preOrdered.length}, ` +
+    `\nWrote ${OUT_FILE}: ${products.size} products (${mergedIds.size} merged from more than one folder, ` +
+      `${lookAlikes} repeated photos left out), preOrdered ${result.preOrdered.length}, ` +
       `real ${result.real.length} (${linked('real')} linked), reviews ${result.reviews.length} (${linked('reviews')} linked)`,
   );
 }
