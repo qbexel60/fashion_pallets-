@@ -4,8 +4,16 @@
     "name": "French Ballet Shoes",
     "price": 699,
     "variants": {
-      "Size": ["36/37", "38/39", "40/41"],
-      "Color": ["Black", "Off white", "Khaki"]
+      "Size": [
+        "36/37",
+        "38/39",
+        "40/41"
+      ],
+      "Color": [
+        "Black",
+        "Off white",
+        "Khaki"
+      ]
     },
     "description": "Imported French ballet shoes 🥿\n\nMaterial: PVC\nSize: 36/37, 38/39, 40/41\nColor: Black, Off white, Khaki\n\nপ্রি অর্ডার করার ৩০ দিন পরে ডেলিভারি পাবেন ✈️\nঅর্ডার কনফার্ম এর পর ক্যানসেল হবে না কোনভাবেই ❌\nএকটার বেশি অর্ডার করলে অবশ্যই অ্যাডভান্স করতে হবে ✅"
   },
@@ -14,7 +22,15 @@
     "name": "Jelly Bow Shoes",
     "price": 699,
     "variants": {
-      "Size": ["35", "36", "37", "38", "39", "40", "41"]
+      "Size": [
+        "35",
+        "36",
+        "37",
+        "38",
+        "39",
+        "40",
+        "41"
+      ]
     },
     "description": "Imported jelly bow shoes 🎀\n\nMaterial: PVC\nSize: 35 to 41\n\nপ্রি অর্ডার করার ৩০ দিন পরে ডেলিভারি পাবেন ✈️\nঅর্ডার কনফার্ম এর পর ক্যানসেল হবে না কোনভাবেই ❌\nএকটার বেশি অর্ডার করলে অবশ্যই অ্যাডভান্স করতে হবে ✅"
   },
@@ -23,17 +39,64 @@
     "name": "Heatproof Glass Tea Pot",
     "price": 599,
     "variants": {
-      "Design": ["Plain", "Straight wave"]
+      "Design": [
+        "Plain",
+        "Straight wave"
+      ]
     },
-    "description": "Heatproof side handle glass tea pot 🫖\nসরাসরি গ্যাসের চুলায় চা বানানো যায় 🔥\n\nMaterial: Borosilicate glass\nCapacity: 330 ml\nDesign: Plain, Straight wave\n\nপ্রি অর্ডার করার ৩০ দিন পরে ডেলিভারি পাবেন ✈️\nঅর্ডার কনফার্ম এর পর ক্যানসেল হবে না কোনভাবেই ❌"
+    "description": "Heatproof side handle glass tea pot ☕\nসরাসরি গ্যাসের চুলায় চা বানানো যায় 🔥\n\nMaterial: Borosilicate glass\nCapacity: 330 ml\nDesign: Plain, Straight wave\n\nপ্রি অর্ডার করার ৩০ দিন পরে ডেলিভারি পাবেন ✈️\nঅর্ডার কনফার্ম এর পর ক্যানসেল হবে না কোনভাবেই ❌"
   },
   {
     "gallery": "2026-09-vintage-pleated-table-lamp",
     "name": "Vintage Pleated Table Lamp",
     "price": 699,
     "variants": {
-      "Color": ["Beige", "Pink", "Floral", "Red", "White"]
+      "Color": [
+        "Beige",
+        "Pink",
+        "Floral",
+        "Red",
+        "White"
+      ]
     },
     "description": "Vintage pleated LED table lamp 💡\nবেডরুম, ড্রয়িংরুম বা পড়ার টেবিল – সব জায়গায় মানিয়ে যাবে 🤍\n\nLamp holder: Bamboo wood 🪵\nSize: 26 cm tall, 23 cm wide\nColor: Beige, Pink, Floral, Red, White\n\nপ্রি অর্ডার করার ৩০ দিন পরে ডেলিভারি পাবেন ✈️\nঅর্ডার কনফার্ম এর পর ক্যানসেল হবে না কোনভাবেই ❌"
+  },
+  {
+    "gallery": "2026-12-vintage-red-dial-women-s-watch",
+    "name": "Vintage Red Dial Women's Watch",
+    "price": 550,
+    "description": "Imported vintage red dial women's watch ❤️\n\nMaterial: Alloy\nMovement: Quartz\n\nপ্রি অর্ডার করার ৩০ দিন পরে ডেলিভারি পাবেন ✈️\nঅর্ডার কনফার্ম এর পর ক্যানসেল হবে না কোনভাবেই ❌\nএকটার বেশি অর্ডার করলে অবশ্যই অ্যাডভান্স করতে হবে ✅"
+  },
+  {
+    "gallery": "2026-11-luxury-koushi-brand-women-watch",
+    "name": "Luxury KOUSHI Women's Watch",
+    "price": 650,
+    "description": "Luxury KOUSHI brand women's watch 💫\n\nMaterial: Alloy\nDial diameter: 23 mm\nMirror: Ordinary mirror glass\n\nপ্রি অর্ডার করার ৩০ দিন পরে ডেলিভারি পাবেন ✈️\nঅর্ডার কনফার্ম এর পর ক্যানসেল হবে না কোনভাবেই ❌"
+  },
+  {
+    "gallery": "2026-08-premium-mary-jane-shoes",
+    "name": "Premium Mary Jane Shoes",
+    "price": 699,
+    "variants": {
+      "Size": [
+        "36/37",
+        "38/39",
+        "40/41"
+      ],
+      "Color": [
+        "Black",
+        "Brown",
+        "White",
+        "Wine red"
+      ]
+    },
+    "description": "Premium Mary Jane shoes 🍒\nImported from China\n\nMaterial: PVC\nSize: 36/37, 38/39, 40/41\nHeel height: Low (1-3 cm)\nColor: Black, Brown, White, Wine red\n\nপ্রি অর্ডার করার ৩০ দিন পরে ডেলিভারি পাবেন ✈️\nঅর্ডার কনফার্ম এর পর ক্যানসেল হবে না কোনভাবেই ❌"
+  },
+  {
+    "gallery": "2026-12-rajokiyo-chakni-and-stand-100-designs",
+    "photos": 47,
+    "name": "Rajokiyo Chakni and Stand (100+ designs)",
+    "price": 300,
+    "description": "১০০+ ডিজাইনের রাজকীয় চাকনি ও স্ট্যান্ড ☕\nImported from China\n\n🌻 দাম শুরু মাত্র ৩০০ টাকা থেকে\nপছন্দের ডিজাইনের ছবি ইনবক্সে পাঠান, দাম জানিয়ে দিচ্ছি 💌\n\nপ্রি অর্ডার করার ৩০ দিন পরে ডেলিভারি পাবেন ✈️\nঅর্ডার কনফার্ম এর পর ক্যানসেল হবে না কোনভাবেই ❌"
   }
 ]
