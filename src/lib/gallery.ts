@@ -43,21 +43,24 @@ export function galleryCounts() {
   return { products: products.length, real: gallery.real.length, reviews: gallery.reviews.length };
 }
 
-// A product's type, from the first rule its names match. Watches, jewellery, clothes and gadgets have none.
-const CATEGORY_RULES: [GalleryCategory | null, RegExp][] = [
-  [null, /sunglass|neck pillow|travel pillow|hot water bag/i],
+// A product's type, from the first rule its names match. Everything else (hair accessories, clothes,
+// phone covers, jewellery...) goes under Makeup & Essentials, so every product has a button.
+const CATEGORY_RULES: [GalleryCategory, RegExp][] = [
+  ['watches', /watch/i],
+  // Essentials whose names would otherwise match a rule below
+  ['makeup', /sunglass|neck pillow|travel pillow|hot water bag/i],
   ['makeup', /make ?up|cosmetic|lipstick|lip ?gloss|eyeliner|blush|brush set|serum|mascara|pouch|pauch/i],
   ['shoes', /shoe|slipper|sandal|heel|slides|flip ?flop|boot|sneaker|loafer|wedge|flower surface bow/i],
   [
     'kitchen-decor',
     /cup|mug|glass|tumbler|bottle|botol|jar\b|spoon|fork|\bpan\b|\bpot\b|\btea\b|kettle|container|storage|chakni|strainer|mixer|foamer|measur|\btin\b|plate|bowl|apron|spatula|placemat|table mat|kitchen|cushion|pillow|curtain|\blamp\b|\blight\b|mirror|towel|vase|decor/i,
   ],
-  ['bags', /bag|tote|clutch|wallet|purse|crossbody/i],
+  ['bags', /bag|tote|clutch|wallet|purse|crossbody|backpack|satchel/i],
 ];
 
-function categoryOf(product: GalleryProduct): GalleryCategory | null {
+function categoryOf(product: GalleryProduct): GalleryCategory {
   const names = [product.name, ...(product.otherNames ?? [])].join(' | ');
-  return CATEGORY_RULES.find(([, rule]) => rule.test(names))?.[0] ?? null;
+  return CATEGORY_RULES.find(([, rule]) => rule.test(names))?.[0] ?? 'makeup';
 }
 
 export function productSummaries(): ProductSummary[] {
@@ -70,14 +73,9 @@ export function productSummaries(): ProductSummary[] {
   }));
 }
 
-/** Product id -> type, for products that have one */
+/** Product id -> type */
 export function productCategories(): Record<string, GalleryCategory> {
-  return Object.fromEntries(
-    products.flatMap((p) => {
-      const category = categoryOf(p);
-      return category ? [[p.id, category]] : [];
-    }),
-  );
+  return Object.fromEntries(products.map((p) => [p.id, categoryOf(p)]));
 }
 
 /** Type -> the small photo on its button: the cover of its best-selling product */
