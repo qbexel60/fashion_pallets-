@@ -4,7 +4,7 @@ import HeroDoor from '@/components/HeroDoor';
 import HowItWorks from '@/components/HowItWorks';
 import ClickToOrder from '@/components/products/ClickToOrder';
 import SocialLinks from '@/components/SocialLinks';
-import SwiperSlider from '@/components/VideoSlider/SwiperSlider';
+import ProductLives from '@/components/ProductLives';
 
 import React from 'react';
 
@@ -15,7 +15,7 @@ export default function page() {
       <HeroDoor />
       <ClickToOrder />
       <BrandShowcase />
-      <SwiperSlider/>
+      <ProductLives />
       <HowItWorks />
       <SocialLinks />
       <ContactUsForm />
