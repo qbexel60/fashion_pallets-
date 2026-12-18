@@ -1,28 +1,16 @@
-import {
-  Body,
-  Container,
-  Head,
-  Heading,
-  Html,
-  Preview,
-  Section,
-  Text,
-} from '@react-email/components';
+import { Body, Container, Head, Heading, Html, Link, Preview, Section, Text } from '@react-email/components';
 import * as React from 'react';
 
 interface ContactFormEmailProps {
   name: string;
   email: string;
+  /** As checked by the contact schema: +8801XXXXXXXXX */
   phone: string;
   message: string;
 }
 
-export const ContactFormEmail = ({
-  name,
-  email,
-  phone,
-  message,
-}: ContactFormEmailProps) => {
+export const ContactFormEmail = ({ name, email, phone, message }: ContactFormEmailProps) => {
+  const whatsApp = phone.replace(/\D/g, '');
   return (
     <Html>
       <Head>
@@ -45,12 +33,25 @@ export const ContactFormEmail = ({
             </div>
             <div style={fieldGroup}>
               <Text style={label}>Phone</Text>
-              <Text style={value}>{phone}</Text>
+              <Text style={value}>
+                <Link href={`tel:${phone}`} style={link}>
+                  {phone}
+                </Link>
+                {whatsApp && (
+                  <>
+                    {' · '}
+                    <Link href={`https://wa.me/${whatsApp}`} style={link}>
+                      WhatsApp
+                    </Link>
+                  </>
+                )}
+              </Text>
             </div>
             <div style={messageContainer}>
               <Text style={label}>Message</Text>
               <Text style={messageStyle}>{message}</Text>
             </div>
+            <Text style={hint}>Reply to this email to answer {name}.</Text>
           </Section>
         </Container>
       </Body>
@@ -60,8 +61,7 @@ export const ContactFormEmail = ({
 
 const main = {
   backgroundColor: '#f8fafc',
-  fontFamily:
-    '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+  fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
 };
 
 const container = {
@@ -69,8 +69,7 @@ const container = {
   margin: '40px auto',
   padding: '24px 0',
   borderRadius: '12px',
-  boxShadow:
-    '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
+  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
   maxWidth: '600px',
 };
 
@@ -114,6 +113,11 @@ const value = {
   fontWeight: '500',
 };
 
+const link = {
+  color: '#8B34AA',
+  textDecoration: 'underline',
+};
+
 const messageContainer = {
   marginBottom: '32px',
 };
@@ -127,6 +131,13 @@ const messageStyle = {
   borderRadius: '8px',
   margin: '8px 0 0',
   whiteSpace: 'pre-wrap' as const,
+};
+
+const hint = {
+  color: '#6b7280',
+  fontSize: '14px',
+  lineHeight: '20px',
+  margin: '0 0 8px',
 };
 
 export default ContactFormEmail;

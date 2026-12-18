@@ -1,9 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { imageOrPlaceholder } from '@/lib/placeholder';
+import { LOGGED_OUT, NO_CONNECTION, errorMessage, readJson } from './adminApi';
 
 type Product = {
   id: string;
@@ -21,52 +23,73 @@ type Product = {
 };
 
 export default function ProductsTable() {
+  const router = useRouter();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
   const [typeFilter, setTypeFilter] = useState<'all' | 'pre-order' | 'stock'>('all');
+  // Products whose delete request is still running: their Delete button is disabled meanwhile.
+  const deleting = useRef(new Set<string>());
+  const [deletingIds, setDeletingIds] = useState<ReadonlySet<string>>(() => new Set());
 
-  useEffect(() => {
-    fetchProducts();
-  }, []);
-
-  const fetchProducts = async () => {
+  const fetchProducts = useCallback(async () => {
+    setLoading(true);
+    setError('');
     try {
       const response = await fetch('/api/admin/products');
-      const data = await response.json();
+      const reply = await readJson(response);
 
-      if (data.success) {
-        setProducts(data.data);
+      if (response.ok && reply?.success === true && Array.isArray(reply.data)) {
+        setProducts(reply.data as Product[]);
+      } else if (response.status === 401) {
+        setError(LOGGED_OUT);
+        router.push('/admin/login');
       } else {
-        setError('Failed to load products');
+        setError(errorMessage(reply, 'Could not load the products.'));
       }
     } catch {
-      setError('An error occurred');
+      setError(NO_CONNECTION);
     } finally {
       setLoading(false);
     }
+  }, [router]);
+
+  useEffect(() => {
+    void fetchProducts();
+  }, [fetchProducts]);
+
+  const markDeleting = (id: string, on: boolean) => {
+    if (on) deleting.current.add(id);
+    else deleting.current.delete(id);
+    setDeletingIds(new Set(deleting.current));
   };
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this product?')) {
-      return;
-    }
+  const handleDelete = async (product: Product) => {
+    if (deleting.current.has(product.id)) return;
+    if (!window.confirm(`Delete "${product.name}"? This can't be undone.`)) return;
 
+    markDeleting(product.id, true);
     try {
-      const response = await fetch(`/api/admin/products/${id}`, {
+      const response = await fetch(`/api/admin/products/${product.id}`, {
         method: 'DELETE',
       });
+      const reply = await readJson(response);
 
-      const data = await response.json();
-
-      if (data.success) {
-        setProducts(products.filter((p) => p.id !== id));
+      // 404: it was already deleted (e.g. in another tab), so it just leaves the list.
+      if ((response.ok && reply?.success === true) || response.status === 404) {
+        // From the latest list: other deletes may have finished meanwhile.
+        setProducts((prev) => prev.filter((p) => p.id !== product.id));
+      } else if (response.status === 401) {
+        window.alert(LOGGED_OUT);
+        router.push('/admin/login');
       } else {
-        alert('Failed to delete product');
+        window.alert(errorMessage(reply, 'Could not delete the product. Please try again.'));
       }
     } catch {
-      alert('An error occurred');
+      window.alert(NO_CONNECTION);
+    } finally {
+      markDeleting(product.id, false);
     }
   };
 
@@ -80,8 +103,15 @@ export default function ProductsTable() {
 
   if (error) {
     return (
-      <div className="bg-red-500/20 border border-red-500 rounded-xl p-8 text-center text-red-200">
-        {error}
+      <div role="alert" className="bg-red-500/20 border border-red-500 rounded-xl p-8 text-center text-red-200">
+        <p>{error}</p>
+        <button
+          type="button"
+          onClick={() => void fetchProducts()}
+          className="mt-4 px-6 py-3 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-semibold rounded-lg transition-colors"
+        >
+          Try again
+        </button>
       </div>
     );
   }
@@ -162,7 +192,13 @@ export default function ProductsTable() {
                 <tr key={product.id} className="hover:bg-white/5">
                   <td className="px-4 lg:px-6 py-4">
                     <div className="relative w-16 h-16 rounded-lg overflow-hidden">
-                      <Image src={imageOrPlaceholder(product.imglink)} alt={product.name} fill className="object-cover" />
+                      <Image
+                        src={imageOrPlaceholder(product.imglink)}
+                        alt={product.name}
+                        fill
+                        sizes="64px"
+                        className="object-cover"
+                      />
                     </div>
                   </td>
                   <td className="px-4 lg:px-6 py-4">
@@ -187,9 +223,7 @@ export default function ProductsTable() {
                     {product.offerPrice && product.offerPrice < product.price ? (
                       <>
                         <span>৳{Math.round(product.offerPrice)}</span>
-                        <span className="text-gray-400 text-sm line-through ml-2">
-                          ৳{Math.round(product.price)}
-                        </span>
+                        <span className="text-gray-400 text-sm line-through ml-2">৳{Math.round(product.price)}</span>
                       </>
                     ) : (
                       <span>৳{Math.round(product.price)}</span>
@@ -205,10 +239,12 @@ export default function ProductsTable() {
                         Edit
                       </Link>
                       <button
-                        onClick={() => handleDelete(product.id)}
-                        className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white rounded text-sm transition-colors"
+                        type="button"
+                        onClick={() => void handleDelete(product)}
+                        disabled={deletingIds.has(product.id)}
+                        className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white rounded text-sm transition-colors disabled:opacity-50 disabled:cursor-wait"
                       >
-                        Delete
+                        {deletingIds.has(product.id) ? 'Deleting...' : 'Delete'}
                       </button>
                     </div>
                   </td>
@@ -233,7 +269,13 @@ export default function ProductsTable() {
             <div key={product.id} className="bg-white/5 rounded-lg p-4 border border-white/10">
               <div className="flex gap-4 mb-3">
                 <div className="relative w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden">
-                  <Image src={imageOrPlaceholder(product.imglink)} alt={product.name} fill className="object-cover" />
+                  <Image
+                    src={imageOrPlaceholder(product.imglink)}
+                    alt={product.name}
+                    fill
+                    sizes="80px"
+                    className="object-cover"
+                  />
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className="text-white font-medium mb-1 truncate">{product.name}</h3>
@@ -254,23 +296,17 @@ export default function ProductsTable() {
                   </div>
                 </div>
               </div>
-              
-                <div className="grid grid-cols-2 gap-3 mb-3 text-sm">
+
+              <div className="grid grid-cols-2 gap-3 mb-3 text-sm">
                 <div>
                   <span className="text-gray-400">Price:</span>
                   {product.offerPrice && product.offerPrice < product.price ? (
                     <>
-                      <span className="text-white ml-2 font-medium">
-                        ৳{Math.round(product.offerPrice)}
-                      </span>
-                      <span className="text-gray-500 text-xs line-through ml-1">
-                        ৳{Math.round(product.price)}
-                      </span>
+                      <span className="text-white ml-2 font-medium">৳{Math.round(product.offerPrice)}</span>
+                      <span className="text-gray-500 text-xs line-through ml-1">৳{Math.round(product.price)}</span>
                     </>
                   ) : (
-                    <span className="text-white ml-2 font-medium">
-                      ৳{Math.round(product.price)}
-                    </span>
+                    <span className="text-white ml-2 font-medium">৳{Math.round(product.price)}</span>
                   )}
                 </div>
                 <div>
@@ -282,15 +318,17 @@ export default function ProductsTable() {
               <div className="flex gap-2">
                 <Link
                   href={`/admin/products/${product.id}/edit`}
-                  className="flex-1 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded text-sm transition-colors text-center"
+                  className="flex-1 px-3 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded text-sm transition-colors text-center"
                 >
                   Edit
                 </Link>
                 <button
-                  onClick={() => handleDelete(product.id)}
-                  className="flex-1 px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded text-sm transition-colors"
+                  type="button"
+                  onClick={() => void handleDelete(product)}
+                  disabled={deletingIds.has(product.id)}
+                  className="flex-1 px-3 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded text-sm transition-colors disabled:opacity-50 disabled:cursor-wait"
                 >
-                  Delete
+                  {deletingIds.has(product.id) ? 'Deleting...' : 'Delete'}
                 </button>
               </div>
             </div>

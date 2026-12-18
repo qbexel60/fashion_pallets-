@@ -10,12 +10,14 @@ import {
   Maximize,
   Pause,
   Play,
+  RefreshCw,
   RotateCcw,
   RotateCw,
   Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
+import { useBackToClose } from '@/hooks/useBackToClose';
 import {
   VIDEO_KIND_LABEL,
   formatDate,
@@ -31,6 +33,11 @@ let soundOn = true;
 /** Up to this many videos, the top shows one bar per video, like stories */
 const MAX_BARS = 12;
 const SPEEDS = [1, 1.5, 2];
+/** Hides a part on short screens, like a phone held sideways, so the video keeps the room */
+const HIDE_WHEN_SHORT = '[@media(max-height:500px)]:hidden';
+
+/** The browser would not start the video by itself: most often, not with sound before a tap */
+const isBlocked = (error: unknown) => (error as { name?: unknown } | null)?.name === 'NotAllowedError';
 
 type Props = {
   videos: GalleryVideo[];
@@ -61,6 +68,8 @@ export default function VideoPlayer({ videos, index, onIndex, onClose, names, pr
   const [time, setTime] = useState(0);
   const [length, setLength] = useState(video.duration);
   const [waiting, setWaiting] = useState(true);
+  // The video could not load (e.g. the connection dropped); Play loads it again
+  const [failed, setFailed] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [controls, setControls] = useState(true);
   // Counts taps on the live controls, so they stay up a while after each one
@@ -71,6 +80,13 @@ export default function VideoPlayer({ videos, index, onIndex, onClose, names, pr
   };
   const speedRef = useRef(speed);
   speedRef.current = speed;
+  // A seek-bar drag in progress, and whether the video was playing when it started
+  const drag = useRef<{ playing: boolean } | null>(null);
+  // The seek bar was the last part to take focus: the next video's seek bar takes it back (each video gets a new bar)
+  const seekBarFocused = useRef(false);
+
+  // The phone's Back button closes the player instead of leaving the page
+  useBackToClose(true, onClose);
 
   const go = useCallback(
     (step: number) => {
@@ -80,12 +96,27 @@ export default function VideoPlayer({ videos, index, onIndex, onClose, names, pr
     [index, count, onIndex],
   );
 
+  // Plays the video; after it failed to load, loads it again from where it stopped
+  const resume = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (el.error) {
+      const at = el.currentTime;
+      el.load();
+      // Before the new load has any data, this sets where it starts
+      if (at > 0) el.currentTime = at;
+      setFailed(false);
+      setWaiting(true);
+    }
+    el.play().catch(() => {});
+  }, []);
+
   const toggle = useCallback(() => {
     const el = ref.current;
     if (!el) return;
-    if (el.paused) el.play().catch(() => {});
+    if (el.paused || el.error) resume();
     else el.pause();
-  }, []);
+  }, [resume]);
 
   const toggleMute = useCallback(() => {
     const el = ref.current;
@@ -93,13 +124,29 @@ export default function VideoPlayer({ videos, index, onIndex, onClose, names, pr
     el.muted = !el.muted;
     soundOn = !el.muted;
     setMuted(el.muted);
-    if (el.paused) el.play().catch(() => {});
-  }, []);
+    if (el.paused || el.error) resume();
+  }, [resume]);
 
   const seekBy = useCallback((seconds: number) => {
     const el = ref.current;
     if (el) el.currentTime = Math.min(Math.max(el.currentTime + seconds, 0), el.duration || 0);
   }, []);
+
+  // A seek-bar drag started or ended
+  const onDrag = (dragging: boolean) => {
+    const el = ref.current;
+    if (dragging) {
+      if (!drag.current) drag.current = { playing: !!el && !el.paused };
+      return;
+    }
+    const was = drag.current;
+    drag.current = null;
+    if (!el || !was?.playing) return;
+    // Let go at the end: go on as if it had ended by itself. Dragged back from the end: keep playing.
+    if (el.ended) {
+      if (!live && index < count - 1) go(1);
+    } else if (el.paused) el.play().catch(() => {});
+  };
 
   // No page scrolling behind the player
   useEffect(() => {
@@ -110,30 +157,72 @@ export default function VideoPlayer({ videos, index, onIndex, onClose, names, pr
     };
   }, []);
 
+  // Keyboard focus goes back to what opened the player once it closes
+  useEffect(() => {
+    const opener = document.activeElement;
+    return () => {
+      if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) {
+        opener.focus({ preventScroll: true });
+      }
+    };
+  }, []);
+
+  // ...and into the player while it is open: on opening, and whenever the focused part went away with the video
+  // (another video, a pick from the list below a live, or the story and live layouts swapping). The seek bar takes it
+  // back if it had it, so the arrow keys go on seeking; otherwise the player itself takes it (it has no outline), so
+  // no button shows a focus ring after a tap.
+  useEffect(() => {
+    const box = root.current;
+    if (!box || box.contains(document.activeElement)) return;
+    const seekBar = seekBarFocused.current ? box.querySelector<HTMLElement>('[role="slider"]') : null;
+    (seekBar ?? box).focus({ preventScroll: true });
+  }, [live, video.url]);
+
   // Each video starts from the beginning, with sound when the browser allows it
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    // Cleared once this video is closed or swapped, so a late answer from its play() changes nothing
+    let current = true;
+    drag.current = null;
     setTime(0);
     setLength(video.duration);
     setWaiting(true);
+    setFailed(false);
     setControls(true);
-    el.defaultPlaybackRate = speedRef.current;
-    el.playbackRate = speedRef.current;
+    // Only lives have a speed button: other videos always play at normal speed
+    const rate = live ? speedRef.current : 1;
+    el.defaultPlaybackRate = rate;
+    el.playbackRate = rate;
     el.muted = !soundOn;
     setMuted(!soundOn);
-    el.play().catch(() => {
+    el.play().catch((error: unknown) => {
+      // Paused, swapped or closed before it started, or it failed to load (onError shows that): nothing to do
+      if (!current || !isBlocked(error)) return;
       // Some phones only allow sound after a tap: play without it until then
       el.muted = true;
       setMuted(true);
-      el.play().catch(() => {
-        setPlaying(false);
-        setWaiting(false);
+      el.play().catch((again: unknown) => {
+        // Not even without sound (e.g. in battery saver): show the Play button
+        if (current && isBlocked(again)) {
+          setPlaying(false);
+          setWaiting(false);
+        }
       });
     });
     const next = videos[index + 1];
     if (next) new window.Image().src = next.poster;
-  }, [video.url, video.duration, videos, index]);
+    return () => {
+      current = false;
+      // Closed, or swapped for the other layout's <video>: stop it and its download. When the video changes
+      // inside the same <video>, React has already set the new src by now, so that one is left alone.
+      if (!el.isConnected) {
+        el.pause();
+        el.removeAttribute('src');
+        el.load();
+      }
+    };
+  }, [video.url, video.duration, videos, index, live]);
 
   // Progress bars move smoothly while playing (set directly, so the player does not redraw 60 times a second)
   useEffect(() => {
@@ -159,15 +248,37 @@ export default function VideoPlayer({ videos, index, onIndex, onClose, names, pr
   }, [live, playing, controls, touched]);
 
   useEffect(() => {
+    // Tab and Shift+Tab go round the player's own buttons, never to the page behind it
+    const keepFocus = (e: KeyboardEvent) => {
+      const box = root.current;
+      if (!box) return;
+      const items = Array.from(
+        box.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+      ).filter((item) => item.getClientRects().length > 0);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (active === box || !box.contains(active) || active === (e.shiftKey ? first : last)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      }
+    };
     const onKey = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      // On the seek bar, the left and right arrows move through the video instead of to another one
+      const onSeekBar = e.target instanceof HTMLElement && e.target.getAttribute('role') === 'slider';
       if (e.key === 'Escape') onClose();
+      else if (e.key === 'Tab') keepFocus(e);
       else if (e.key === ' ' || e.key === 'k') {
         e.preventDefault();
         toggle();
       } else if (e.key === 'm') toggleMute();
-      else if (live && e.key === 'ArrowLeft') seekBy(-10);
-      else if (live && e.key === 'ArrowRight') seekBy(10);
-      else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') go(1);
+      else if ((live || onSeekBar) && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        e.preventDefault();
+        const step = live ? 10 : 5;
+        seekBy(e.key === 'ArrowLeft' ? -step : step);
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') go(1);
       else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') go(-1);
     };
     window.addEventListener('keydown', onKey);
@@ -191,17 +302,27 @@ export default function VideoPlayer({ videos, index, onIndex, onClose, names, pr
       preload="auto"
       aria-label={title}
       onPlay={() => setPlaying(true)}
-      onPause={() => setPlaying(false)}
+      onPause={() => {
+        setPlaying(false);
+        // Paused while it was still loading: show the Play button, not nothing
+        setWaiting(false);
+      }}
       onWaiting={() => setWaiting(true)}
       onPlaying={() => setWaiting(false)}
       onCanPlay={() => setWaiting(false)}
+      onError={() => {
+        setPlaying(false);
+        setWaiting(false);
+        setFailed(true);
+      }}
       onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
       onLoadedMetadata={(e) => {
         if (Number.isFinite(e.currentTarget.duration)) setLength(e.currentTarget.duration);
-        e.currentTarget.playbackRate = speedRef.current;
+        e.currentTarget.playbackRate = live ? speedRef.current : 1;
       }}
       onEnded={() => {
-        if (!live && index < count - 1) go(1);
+        // On to the next one, but not while the seek bar is still held at the end
+        if (!live && !drag.current && index < count - 1) go(1);
       }}
       className="absolute inset-0 h-full w-full object-contain"
     />
@@ -213,7 +334,11 @@ export default function VideoPlayer({ videos, index, onIndex, onClose, names, pr
       role="dialog"
       aria-modal="true"
       aria-label={`${VIDEO_KIND_LABEL[video.kind]} video: ${title}`}
-      className="fixed inset-0 z-[7000] overflow-hidden bg-[#050407] font-sans text-white animate-in fade-in duration-200"
+      tabIndex={-1}
+      onFocus={(e) => {
+        seekBarFocused.current = e.target instanceof HTMLElement && e.target.getAttribute('role') === 'slider';
+      }}
+      className="fixed inset-0 z-[7000] overflow-hidden bg-[#050407] font-sans text-white outline-none animate-in fade-in duration-200"
     >
       {/* The video's colours glow into the background */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -229,10 +354,11 @@ export default function VideoPlayer({ videos, index, onIndex, onClose, names, pr
       {live ? (
         <LiveLayout
           {...{ video, videos, index, onIndex, onClose, names, productCovers, currentProduct, title, ids }}
-          {...{ playing, muted, time, length, waiting, speed, controls }}
+          {...{ playing, muted, time, length, waiting, failed, speed, controls }}
           media={media}
           onToggle={toggle}
           onMute={toggleMute}
+          onDrag={onDrag}
           onSeekBy={(seconds) => {
             seekBy(seconds);
             wake();
@@ -245,7 +371,10 @@ export default function VideoPlayer({ videos, index, onIndex, onClose, names, pr
           onSpeed={() => {
             const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
             setSpeed(next);
-            if (ref.current) ref.current.playbackRate = next;
+            if (ref.current) {
+              ref.current.defaultPlaybackRate = next;
+              ref.current.playbackRate = next;
+            }
             wake();
           }}
           onControls={() => setControls((c) => !c)}
@@ -259,10 +388,11 @@ export default function VideoPlayer({ videos, index, onIndex, onClose, names, pr
       ) : (
         <StoryLayout
           {...{ video, videos, index, onIndex, onClose, names, productCovers, currentProduct, title, ids }}
-          {...{ playing, muted, time, length, waiting }}
+          {...{ playing, muted, time, length, waiting, failed }}
           media={media}
           onToggle={toggle}
           onMute={toggleMute}
+          onDrag={onDrag}
           onGo={go}
           onSeek={(ratio) => {
             const el = ref.current;
@@ -285,9 +415,11 @@ type LayoutProps = Omit<Props, 'onClose'> & {
   time: number;
   length: number;
   waiting: boolean;
+  failed: boolean;
   onToggle: () => void;
   onMute: () => void;
   onSeek: (ratio: number) => void;
+  onDrag: (dragging: boolean) => void;
 };
 
 function StoryLayout({
@@ -307,10 +439,12 @@ function StoryLayout({
   time,
   length,
   waiting,
+  failed,
   onToggle,
   onMute,
   onGo,
   onSeek,
+  onDrag,
 }: LayoutProps & { onGo: (step: number) => void }) {
   const count = videos.length;
   const strip = useRef<HTMLDivElement>(null);
@@ -325,10 +459,12 @@ function StoryLayout({
 
   const ratio = video.width && video.height ? video.width / video.height : 9 / 16;
 
+  // On short screens (a phone held sideways) the bars, the strip of videos, the date and the times hide,
+  // so the video itself stays big enough to watch
   return (
     <div className="relative flex h-full flex-col pb-[env(safe-area-inset-bottom)]">
       {/* One bar per video, like stories; a long list shows only this video's bar */}
-      <div className="flex gap-1 px-4 pt-3" aria-hidden>
+      <div className={`flex gap-1 px-4 pt-3 ${HIDE_WHEN_SHORT}`} aria-hidden>
         {count <= MAX_BARS ? (
           videos.map((v, i) => (
             <div key={v.url} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/25">
@@ -343,7 +479,7 @@ function StoryLayout({
         )}
       </div>
 
-      <div className="flex items-center justify-between gap-3 px-4 pt-3">
+      <div className="flex items-center justify-between gap-3 px-4 pt-3 [@media(max-height:500px)]:pt-2">
         <ProductHeading
           ids={ids}
           names={names}
@@ -356,10 +492,11 @@ function StoryLayout({
         </GlassButton>
       </div>
 
-      <div className="relative flex min-h-0 flex-1 px-3 py-4 sm:px-20">
+      <div className="relative flex min-h-0 flex-1 px-3 py-4 sm:px-20 [@media(max-height:500px)]:py-2">
         <div className="flex h-full w-full items-center justify-center [container-type:size]">
+          {/* Its size comes from the inline style (cq units); older browsers without them use h-full w-full */}
           <div
-            className="relative touch-none overflow-hidden rounded-[22px] bg-black shadow-[0_28px_80px_rgba(0,0,0,0.6)] ring-1 ring-white/[0.12] sm:rounded-[26px]"
+            className="relative h-full w-full touch-none overflow-hidden rounded-[22px] bg-black shadow-[0_28px_80px_rgba(0,0,0,0.6)] ring-1 ring-white/[0.12] sm:rounded-[26px]"
             style={{ width: `min(100cqw, calc(100cqh * ${ratio}))`, height: `min(100cqh, calc(100cqw / ${ratio}))` }}
             onTouchStart={(e) => {
               touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -384,28 +521,29 @@ function StoryLayout({
             <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.35)_0%,rgba(0,0,0,0)_18%,rgba(0,0,0,0)_58%,rgba(0,0,0,0.82)_100%)]" />
 
             <div className="absolute inset-x-3.5 top-3.5 flex items-center justify-between">
-              <KindTag video={video} />
+              <KindTag video={video} className={HIDE_WHEN_SHORT} />
               <GlassButton
                 label={muted ? 'Turn sound on' : 'Turn sound off'}
                 onClick={(e) => {
                   e.stopPropagation();
                   onMute();
                 }}
-                className="h-[38px] w-[38px]"
+                className="ml-auto h-[38px] w-[38px]"
               >
                 {muted ? <VolumeX className="h-[17px] w-[17px]" /> : <Volume2 className="h-[17px] w-[17px]" />}
               </GlassButton>
             </div>
 
-            <CenterState playing={playing} waiting={waiting} />
+            <CenterState playing={playing} waiting={waiting} failed={failed} />
 
             <div className="absolute inset-x-4 bottom-4 sm:inset-x-5">
-              <p className="font-[family-name:var(--font-yourfont)] text-[22px] leading-tight tracking-[-0.01em] [text-shadow:0_1px_12px_rgba(0,0,0,0.35)]">
+              <p className="font-[family-name:var(--font-yourfont)] text-[22px] leading-tight tracking-[-0.01em] [text-shadow:0_1px_12px_rgba(0,0,0,0.35)] [@media(max-height:500px)]:line-clamp-1 [@media(max-height:500px)]:text-[16px]">
                 {title}
               </p>
-              <p className="mt-1 text-xs text-white/70">{formatDate(video.date)}</p>
-              <SeekBar time={time} length={length} onSeek={onSeek} className="mt-4" />
-              <div className="mt-2 flex justify-between text-[11px] tabular-nums text-white/70">
+              <p className={`mt-1 text-xs text-white/70 ${HIDE_WHEN_SHORT}`}>{formatDate(video.date)}</p>
+              {/* A new bar for each video, so a drag still held when the video changes does not seek the next one */}
+              <SeekBar key={video.url} time={time} length={length} onSeek={onSeek} onDrag={onDrag} className="mt-4" />
+              <div className={`mt-2 flex justify-between text-[11px] tabular-nums text-white/70 ${HIDE_WHEN_SHORT}`}>
                 <span>{formatDuration(time)}</span>
                 <span>{formatDuration(length)}</span>
               </div>
@@ -431,7 +569,14 @@ function StoryLayout({
       </div>
 
       {count > 1 && (
-        <div ref={strip} className="overflow-x-auto pb-4 [scrollbar-width:none]">
+        // A thin scrollbar for a mouse or trackpad; none on touch screens
+        <div
+          ref={strip}
+          className={cn(
+            'overflow-x-auto pb-4 [scrollbar-width:none] [@media(pointer:fine)]:[scrollbar-color:rgba(255,255,255,0.25)_transparent] [@media(pointer:fine)]:[scrollbar-width:thin]',
+            HIDE_WHEN_SHORT,
+          )}
+        >
           <div role="group" aria-label="Videos" className="mx-auto flex w-max gap-2.5 px-4 pt-1">
             {videos.map((v, i) => (
               <button
@@ -457,7 +602,7 @@ function StoryLayout({
           </div>
         </div>
       )}
-      <p className="pb-3 text-center text-[11.5px] text-white/45 sm:hidden" aria-hidden>
+      <p className={`pb-3 text-center text-[11.5px] text-white/45 sm:hidden ${HIDE_WHEN_SHORT}`} aria-hidden>
         {count > 1 && index < count - 1 ? 'Swipe up for the next video' : ' '}
       </p>
     </div>
@@ -481,11 +626,13 @@ function LiveLayout({
   time,
   length,
   waiting,
+  failed,
   speed,
   controls,
   onToggle,
   onMute,
   onSeek,
+  onDrag,
   onSeekBy,
   onSpeed,
   onControls,
@@ -524,9 +671,10 @@ function LiveLayout({
         className="min-h-0 flex-1 overflow-y-auto pb-[max(1.5rem,env(safe-area-inset-bottom))] [scrollbar-width:none]"
       >
         <div className="mx-auto max-w-3xl px-3 pt-3">
+          {/* vh first, for older browsers without dvh */}
           <div
-            className="relative h-[min(58dvh,560px)] overflow-hidden rounded-3xl bg-black shadow-[0_28px_80px_rgba(0,0,0,0.55)] ring-1 ring-white/[0.12]"
-            onClick={onControls}
+            className="relative h-[min(58vh,560px)] overflow-hidden rounded-3xl bg-black shadow-[0_28px_80px_rgba(0,0,0,0.55)] ring-1 ring-white/[0.12] supports-[height:1dvh]:h-[min(58dvh,560px)]"
+            onClick={failed ? onToggle : onControls}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -536,34 +684,42 @@ function LiveLayout({
               className="absolute inset-0 h-full w-full scale-110 object-cover opacity-60 blur-2xl"
             />
             {media}
+            {/* Also shown while one of its buttons has keyboard focus */}
             <div
               className={cn(
-                'absolute inset-0 transition-opacity duration-300',
+                'absolute inset-0 transition-opacity duration-300 has-[:focus-visible]:opacity-100',
                 shown ? 'opacity-100' : 'pointer-events-none opacity-0',
               )}
             >
               <div className="absolute inset-0 bg-black/30" />
-              <div className="absolute inset-x-0 top-1/2 flex -translate-y-1/2 items-center justify-center gap-7">
+              {failed && <LoadFailed className="absolute inset-x-4 top-4" />}
+              {/* Above the bottom bar, which reaches up to these buttons on short screens; only the buttons take taps */}
+              <div className="pointer-events-none absolute inset-x-0 top-1/2 z-10 flex -translate-y-1/2 items-center justify-center gap-7">
                 <GlassButton
                   label="Back 10 seconds"
                   onClick={(e) => {
                     e.stopPropagation();
                     onSeekBy(-10);
                   }}
-                  className="h-[52px] w-[52px]"
+                  className={cn('h-[52px] w-[52px]', shown && 'pointer-events-auto')}
                 >
                   <RotateCcw className="h-[22px] w-[22px]" />
                 </GlassButton>
                 <button
                   type="button"
-                  aria-label={playing ? 'Pause' : 'Play'}
+                  aria-label={failed ? 'Try again' : playing ? 'Pause' : 'Play'}
                   onClick={(e) => {
                     e.stopPropagation();
                     onToggle();
                   }}
-                  className="grid h-[72px] w-[72px] place-items-center rounded-full bg-white/[0.92] text-[#050407] shadow-[0_8px_30px_rgba(0,0,0,0.35)] transition hover:bg-white"
+                  className={cn(
+                    'grid h-[72px] w-[72px] place-items-center rounded-full bg-white/[0.92] text-[#050407] shadow-[0_8px_30px_rgba(0,0,0,0.35)] transition hover:bg-white',
+                    shown && 'pointer-events-auto',
+                  )}
                 >
-                  {playing ? (
+                  {failed ? (
+                    <RefreshCw className="h-7 w-7" />
+                  ) : playing ? (
                     <Pause className="h-7 w-7 fill-current" />
                   ) : (
                     <Play className="ml-1 h-7 w-7 fill-current" />
@@ -575,7 +731,7 @@ function LiveLayout({
                     e.stopPropagation();
                     onSeekBy(10);
                   }}
-                  className="h-[52px] w-[52px]"
+                  className={cn('h-[52px] w-[52px]', shown && 'pointer-events-auto')}
                 >
                   <RotateCw className="h-[22px] w-[22px]" />
                 </GlassButton>
@@ -584,7 +740,7 @@ function LiveLayout({
                 className="absolute inset-x-0 bottom-0 bg-gradient-to-b from-transparent to-black/75 px-4 pb-3 pt-10"
                 onClick={(e) => e.stopPropagation()}
               >
-                <SeekBar time={time} length={length} onSeek={onSeek} />
+                <SeekBar key={video.url} time={time} length={length} onSeek={onSeek} onDrag={onDrag} />
                 <div className="mt-2.5 flex items-center gap-2 text-xs tabular-nums">
                   <span>{formatDuration(time)}</span>
                   <span className="text-white/55">/ {formatDuration(length)}</span>
@@ -644,8 +800,15 @@ function LiveLayout({
                   );
                   const box =
                     'flex items-center gap-3 rounded-2xl bg-white/[0.06] px-3 py-2.5 ring-1 ring-inset ring-white/10';
+                  // replace: the player's own history entry gives way to the product page, so Back from there
+                  // returns to this page in one step
                   return id !== currentProduct ? (
-                    <Link key={id} href={productHref(id)} className={cn(box, 'transition hover:bg-white/[0.1]')}>
+                    <Link
+                      key={id}
+                      href={productHref(id)}
+                      replace
+                      className={cn(box, 'transition hover:bg-white/[0.1]')}
+                    >
                       {inner}
                     </Link>
                   ) : (
@@ -731,8 +894,9 @@ function ProductHeading({
       </span>
     </>
   );
+  // replace: the player's own history entry gives way to the product page (see LiveLayout)
   return link ? (
-    <Link href={productHref(id)} className="flex min-w-0 items-center gap-2.5">
+    <Link href={productHref(id)} replace className="flex min-w-0 items-center gap-2.5">
       {inner}
     </Link>
   ) : (
@@ -740,31 +904,41 @@ function ProductHeading({
   );
 }
 
-function KindTag({ video, label }: { video: GalleryVideo; label?: string }) {
+function KindTag({ video, label, className }: { video: GalleryVideo; label?: string; className?: string }) {
   return (
-    <span className="inline-flex h-[26px] items-center gap-1.5 rounded-full bg-black/35 px-2.5 text-[11.5px] font-semibold tracking-[0.02em] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.2)] backdrop-blur-xl">
+    <span
+      className={cn(
+        'inline-flex h-[26px] items-center gap-1.5 rounded-full bg-black/35 px-2.5 text-[11.5px] font-semibold tracking-[0.02em] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.2)] backdrop-blur-xl',
+        className,
+      )}
+    >
       {video.kind === 'live' && <span className="h-1.5 w-1.5 rounded-full bg-[#ff3b30]" aria-hidden />}
       {label ?? (video.kind === 'review' ? 'Customer review' : `${VIDEO_KIND_LABEL[video.kind]} video`)}
     </span>
   );
 }
 
-/** A thin bar to jump through the video, by tapping or dragging */
+/** A thin bar to jump through the video, by tapping or dragging, or with the arrow keys once it has focus */
 function SeekBar({
   time,
   length,
   onSeek,
+  onDrag,
   className,
 }: {
   time: number;
   length: number;
   onSeek: (ratio: number) => void;
+  /** A drag started (true) or ended (false) */
+  onDrag: (dragging: boolean) => void;
   className?: string;
 }) {
   const seek = (e: PointerEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
     onSeek(Math.min(Math.max((e.clientX - box.left) / box.width, 0), 1));
   };
+  // Taps and drags here only seek: the story card behind must not take them as a tap or a swipe
+  const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
   return (
     <div
       role="slider"
@@ -773,17 +947,23 @@ function SeekBar({
       aria-valuemax={Math.round(length)}
       aria-valuenow={Math.round(time)}
       aria-valuetext={`${formatDuration(time)} of ${formatDuration(length)}`}
-      tabIndex={-1}
+      tabIndex={0}
       className={cn('relative -my-2 cursor-pointer touch-none py-2', className)}
-      onClick={(e) => e.stopPropagation()}
+      onClick={stop}
+      onTouchStart={stop}
+      onTouchEnd={stop}
       onPointerDown={(e) => {
         e.stopPropagation();
         e.currentTarget.setPointerCapture(e.pointerId);
+        onDrag(true);
         seek(e);
       }}
       onPointerMove={(e) => {
         if (e.currentTarget.hasPointerCapture(e.pointerId)) seek(e);
       }}
+      onPointerUp={() => onDrag(false)}
+      onPointerCancel={() => onDrag(false)}
+      onLostPointerCapture={() => onDrag(false)}
     >
       <div className="relative h-[3px] rounded-full bg-white/25">
         <div data-progress="width" className="absolute inset-y-0 left-0 w-0 rounded-full bg-white" />
@@ -796,7 +976,17 @@ function SeekBar({
   );
 }
 
-function CenterState({ playing, waiting }: { playing: boolean; waiting: boolean }) {
+function CenterState({ playing, waiting, failed }: { playing: boolean; waiting: boolean; failed: boolean }) {
+  if (failed) {
+    return (
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2.5 px-4">
+        <span className="grid h-16 w-16 place-items-center rounded-full bg-black/35 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.2)] backdrop-blur-xl">
+          <RefreshCw className="h-6 w-6" />
+        </span>
+        <LoadFailed />
+      </div>
+    );
+  }
   if (playing && waiting) return <Spinner />;
   if (playing || waiting) return null;
   return (
@@ -805,6 +995,21 @@ function CenterState({ playing, waiting }: { playing: boolean; waiting: boolean 
         <Play className="ml-1 h-7 w-7 fill-white text-white" />
       </span>
     </div>
+  );
+}
+
+/** Shown when the video could not load; a tap tries again */
+function LoadFailed({ className }: { className?: string }) {
+  return (
+    <p
+      role="alert"
+      className={cn(
+        'pointer-events-none text-center text-[13px] font-medium leading-snug [text-shadow:0_1px_10px_rgba(0,0,0,0.6)]',
+        className,
+      )}
+    >
+      Couldn&apos;t load. Tap to try again.
+    </p>
   );
 }
 

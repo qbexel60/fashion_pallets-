@@ -37,7 +37,13 @@ export default function VideoRow({
 
   return (
     <>
-      <div className={cn('overflow-x-auto pb-2 [scrollbar-width:none]', className)}>
+      {/* A thin scrollbar for a mouse or trackpad, which can't swipe the row sideways; none on touch screens */}
+      <div
+        className={cn(
+          'overflow-x-auto pb-2 [scrollbar-width:none] [@media(pointer:fine)]:[scrollbar-color:rgba(255,255,255,0.25)_transparent] [@media(pointer:fine)]:[scrollbar-width:thin]',
+          className,
+        )}
+      >
         <div className={cn('flex w-max gap-3 sm:gap-4', innerClassName)}>
           {videos.map((video, i) => {
             const title = video.title || videoName(video, names);

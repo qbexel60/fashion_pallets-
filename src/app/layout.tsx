@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
-import localFont from "next/font/local";
-import "./globals.css";
-import Logo from "@/components/Logo";
-import AnimatedNavbar from "@/components/AnimatedNavbar";
-import Footer from "@/components/Footer";
-import { CartProvider } from "@/components/cart/CartContext";
-import CartDrawer from "@/components/cart/CartDrawer";
+import type { Metadata } from 'next';
+import localFont from 'next/font/local';
+import './globals.css';
+import Logo from '@/components/Logo';
+import AnimatedNavbar from '@/components/AnimatedNavbar';
+import Footer from '@/components/Footer';
+import { CartProvider } from '@/components/cart/CartContext';
+import CartDrawer from '@/components/cart/CartDrawer';
 
 const yourFont = localFont({
   src: [
@@ -19,8 +19,20 @@ const yourFont = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Fashion Pallet BD",
-  description: "Fashion Palette BD brings you exclusive, limited-stock women's fashion from China! Each handpicked bag, shoe and accessory is a one-time offer-once it's gone,it's gone for good. Don't miss out on truly unique finds. Grab your piece before it's too late!",
+  // Makes the link preview image an absolute URL, which Facebook and WhatsApp need
+  metadataBase: new URL('https://fashionpalletebd.com'),
+  title: 'Fashion Palette BD',
+  description:
+    "Fashion Palette BD brings you exclusive, limited-stock women's fashion from China! Each handpicked bag, shoe and accessory is a one-time offer: once it's gone, it's gone for good. Don't miss out on truly unique finds. Grab your piece before it's too late!",
+  // Link previews on Facebook, Messenger and WhatsApp. A page that sets its own openGraph (gallery product
+  // pages) replaces this whole object, so it keeps its own picture.
+  openGraph: {
+    siteName: 'Fashion Palette BD',
+    type: 'website',
+    images: [{ url: '/og.jpg', width: 1200, height: 630, alt: 'Fashion Palette BD' }],
+  },
+  // No image here on purpose: Next.js copies each page's openGraph image, so product pages show their photo
+  twitter: { card: 'summary_large_image' },
 };
 
 export default function RootLayout({
@@ -39,7 +51,7 @@ export default function RootLayout({
           <Logo />
           <AnimatedNavbar />
           {children}
-          <Footer/>
+          <Footer />
           <CartDrawer />
         </CartProvider>
       </body>

@@ -2,12 +2,12 @@
 
 import { X } from 'lucide-react';
 import FadeImage from './FadeImage';
-import { useUrlParam } from './useUrlParam';
+import { useUrlParam, type Address } from './useUrlParam';
 import { CATEGORY_LABEL, GALLERY_CATEGORIES, type GalleryCategory } from '@/lib/gallery-shared';
 import { cn } from '@/lib/utils';
 
 /** The chosen type, kept in the address (?type=shoes); null shows every type */
-export const useCategory = () => useUrlParam('type', GALLERY_CATEGORIES);
+export const useCategory = (address: Address) => useUrlParam(address, 'type', GALLERY_CATEGORIES);
 
 /** One round photo button per type, in one row. Tapping the chosen one again shows everything. */
 export default function CategoryFilter({

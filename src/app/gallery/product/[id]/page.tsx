@@ -4,7 +4,14 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import ProductPhotos from '@/components/gallery/ProductPhotos';
 import ProductVideos from '@/components/gallery/ProductVideos';
-import { currentProductId, productCovers, productDetail, productIds, productNames } from '@/lib/gallery';
+import {
+  currentProductId,
+  mayNotHaveArrived,
+  productCovers,
+  productDetail,
+  productIds,
+  productNames,
+} from '@/lib/gallery';
 import { plural, preOrderMonths, productHref, type GalleryProduct } from '@/lib/gallery-shared';
 
 export function generateStaticParams() {
@@ -42,6 +49,15 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const covers = Object.fromEntries(
     [...new Set(videos.flatMap((v) => v.products ?? []))].map((pid) => [pid, allCovers[pid]]),
   );
+  // No real pictures or reviews: say why only when it may really still be on its way. A product with real, review
+  // or live videos has arrived, and those show just above.
+  const arrived = videos.some((v) => v.kind !== 'preOrder');
+  const noPhotosNote =
+    real.length || reviews.length || arrived
+      ? null
+      : mayNotHaveArrived(product)
+        ? 'Real pictures and reviews show up here once this product has arrived.'
+        : 'No real pictures or reviews yet.';
 
   return (
     <main className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
@@ -86,11 +102,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         ]}
       />
 
-      {real.length === 0 && reviews.length === 0 && (
-        <p className="mt-10 font-sans text-sm text-white/45">
-          Real pictures and reviews show up here once this product has arrived.
-        </p>
-      )}
+      {noPhotosNote && <p className="mt-10 font-sans text-sm text-white/45">{noPhotosNote}</p>}
 
       <div className="mt-16 flex justify-center">
         <Link
