@@ -31,8 +31,13 @@ function toNumber(value: unknown) {
   return NaN;
 }
 
-function r2Base() {
-  return (process.env.R2_PUBLIC_URL || '').replace(/\/+$/, '');
+// The bucket's public address: R2_PUBLIC_URL, and the bucket's r2.dev address (also used by builds without it).
+const SHOP_BUCKET_URL = 'https://pub-eb71238d18534cf6afe3735eac0beddc.r2.dev';
+
+function r2Bases() {
+  return [process.env.R2_PUBLIC_URL, SHOP_BUCKET_URL]
+    .filter((url): url is string => Boolean(url))
+    .map((url) => url.replace(/\/+$/, ''));
 }
 
 /**
@@ -42,8 +47,7 @@ function r2Base() {
  */
 function allowedImage(url: string, keep: Set<string>) {
   if (keep.has(url)) return true;
-  const base = r2Base();
-  if (base && url.startsWith(`${base}/`)) return true;
+  if (r2Bases().some((base) => url.startsWith(`${base}/`))) return true;
   return url.startsWith('/') && !url.startsWith('//');
 }
 
