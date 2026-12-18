@@ -148,7 +148,7 @@ export default function ProductDialog({ product, onClose, showOptions = false }:
                 src={mainImage}
                 alt={product.name}
                 fill
-                sizes="(min-width: 640px) 622px, (min-width: 536px) 478px, calc(100vw - 58px)"
+                sizes="(min-width: 704px) 622px, (min-width: 640px) calc(100vw - 82px), (min-width: 536px) 478px, calc(100vw - 58px)"
                 className="object-cover"
               />
             </button>

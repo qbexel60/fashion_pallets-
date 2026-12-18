@@ -83,6 +83,8 @@ export async function PUT(request: NextRequest, { params }: Params) {
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
     const product = await prisma.product.update({ where: { id }, data: parsed.data });
+    // Right after the change is saved, so the shop shows it even if the clean-up below fails.
+    refreshShopPages();
 
     const stillUsed = new Set(productImageUrls(product));
     await deleteUnusedImages(
@@ -90,7 +92,6 @@ export async function PUT(request: NextRequest, { params }: Params) {
       productImageUrls(previous).filter((url) => !stillUsed.has(url)),
     );
 
-    refreshShopPages();
     return NextResponse.json({ success: true, data: product });
   } catch (error) {
     if (isNotFound(error)) return NextResponse.json(NOT_FOUND, { status: 404 });
@@ -109,9 +110,9 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
 
   try {
     const deleted = await prisma.product.delete({ where: { id } });
+    refreshShopPages();
     await deleteUnusedImages(id, productImageUrls(deleted));
 
-    refreshShopPages();
     return NextResponse.json({ success: true });
   } catch (error) {
     if (isNotFound(error)) return NextResponse.json(NOT_FOUND, { status: 404 });
