@@ -1,6 +1,14 @@
+import { redirect } from 'next/navigation';
+import { getAdminSession } from '@/lib/auth';
 import SortProducts from '@/components/admin/SortProducts';
 
-export default function SortingPage() {
+export default async function SortingPage() {
+  const session = await getAdminSession();
+
+  if (!session) {
+    redirect('/admin/login');
+  }
+
   return (
     <div className="container mx-auto px-4 py-8">
       <h1 className="text-2xl sm:text-3xl font-bold text-white mb-4">Product Sorting</h1>
@@ -12,4 +20,3 @@ export default function SortingPage() {
     </div>
   );
 }
-
