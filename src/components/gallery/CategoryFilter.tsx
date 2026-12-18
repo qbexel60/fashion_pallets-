@@ -4,20 +4,31 @@ import { getImageProps } from 'next/image';
 import { X } from 'lucide-react';
 import FadeImage from './FadeImage';
 import { useUrlParam, type Address } from './useUrlParam';
-import { CATEGORY_LABEL, GALLERY_CATEGORIES, type GalleryCategory } from '@/lib/gallery-shared';
+import { CATEGORY_LABEL, GALLERY_CATEGORIES, smallPhoto, type GalleryCategory } from '@/lib/gallery-shared';
 import { cn } from '@/lib/utils';
 
 /** The chosen type, kept in the address (?type=shoes); null shows every type */
 export const useCategory = (address: Address) => useUrlParam(address, 'type', GALLERY_CATEGORIES);
 
+/** How wide a type's circle shows: 52px on phones, 64px from sm */
+const CIRCLE_SIZES = '(min-width: 640px) 64px, 52px';
+
 /**
- * A type's photo at the circle's own size (64px, or 128px on sharp screens) from Next's image optimizer: a few KB
- * from the site itself rather than the whole 600px thumbnail, and off the photo store's few connections, which the
- * first photos of the page need. 5 photos in 2 sizes: about 10 of the optimizer's 5,000 a month.
+ * A type's photo at the circle's own size, from Next's image optimizer: a few KB from the site itself rather than
+ * the whole 600px thumbnail, and off the photo store's few connections, which the first photos of the page need.
+ * Only the optimizer's widths that a circle uses on 1x to 3x screens (64 to 256px): 5 photos in at most 4 widths,
+ * about 20 of its 5,000 transformations a month. Should the optimizer fail, the photo's 320px copy (src) shows.
  */
-function circlePhoto(src: string) {
-  const { props } = getImageProps({ src, alt: '', width: 64, height: 64 });
-  return { src: props.src, srcSet: props.srcSet };
+function circlePhoto(thumb: string) {
+  const { props } = getImageProps({ src: thumb, alt: '', fill: true, sizes: CIRCLE_SIZES });
+  const srcSet = props.srcSet
+    ?.split(', ')
+    .filter((candidate) => {
+      const width = parseInt(candidate.slice(candidate.lastIndexOf(' ') + 1), 10);
+      return width >= 64 && width <= 256;
+    })
+    .join(', ');
+  return { src: smallPhoto(thumb), srcSet, sizes: CIRCLE_SIZES };
 }
 
 /** One round photo button per type, in one row. Tapping the chosen one again shows everything. */

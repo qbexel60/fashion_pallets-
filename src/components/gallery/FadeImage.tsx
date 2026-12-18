@@ -26,7 +26,7 @@ type Props = {
   fill?: boolean;
   width?: number;
   height?: number;
-  /** One of the first on screen: loads at once instead of when it nears the screen, and never fades */
+  /** One of the first on screen: loads at once instead of when it nears the screen, and shows without a fade */
   priority?: boolean;
   fetchPriority?: 'high' | 'low' | 'auto';
   className?: string;
@@ -36,8 +36,8 @@ type Props = {
  * A gallery image: a plain <img>, so it can carry the photo's own small copy in its srcset. It shows as soon as the
  * browser has it, straight from the page's HTML, without waiting for the page's scripts. One still loading once
  * the page is running (further down, after "Show more", on another page of the site) fades in when it has loaded.
- * One that fails never stays hidden: it shows its empty frame and its alt text, after trying the 600px thumbnail
- * when it was the small copy that failed.
+ * One that fails never stays hidden: it shows its empty frame and its alt text, after trying the picture in src
+ * when it was another copy from its srcset that failed (also when that happened before the page's scripts ran).
  */
 export default function FadeImage({
   src,
@@ -60,7 +60,7 @@ export default function FadeImage({
     const show = () => img.removeAttribute('data-wait');
     const fail = () => {
       if (img.hasAttribute('srcset') && img.currentSrc && img.currentSrc !== img.src) {
-        // Its small copy failed: the browser loads the thumbnail in src instead
+        // A copy from its srcset failed (the 320px one, say): the browser loads the picture in src instead
         img.removeAttribute('srcset');
         img.removeAttribute('sizes');
         return;
@@ -68,10 +68,19 @@ export default function FadeImage({
       show();
       img.style.removeProperty('color');
     };
-    // Nothing of it on screen yet: hidden until it has loaded, then it fades in. One already showing, even in part,
-    // stays; the first ones on screen never wait for a fade.
-    if (priority || img.complete || img.naturalWidth) show();
-    else img.setAttribute('data-wait', '');
+    if (img.complete && img.currentSrc) {
+      // Already here, or it failed before the page's scripts ran (one that has not started loading has no
+      // currentSrc, whatever a browser says of it being complete)
+      show();
+      if (!img.naturalWidth) fail();
+    } else if (img.naturalWidth) {
+      // Already showing in part: it stays
+      show();
+    } else if (!priority) {
+      // Nothing of it on screen yet: hidden until it has loaded, then it fades in. The first ones on screen don't
+      // wait; one already waiting (its list was only settled after it was added) keeps its fade, as before.
+      img.setAttribute('data-wait', '');
+    }
     img.addEventListener('load', show);
     img.addEventListener('error', fail);
     return () => {

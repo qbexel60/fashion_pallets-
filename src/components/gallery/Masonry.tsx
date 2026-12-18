@@ -13,6 +13,7 @@ const GAP = 0.06;
  * Every item sits in the grid's one row, in its column (--cN), moved down by the items above it there: their
  * heights (--yN column widths: a grid item's % margin counts in its column's width) and one gap each (--kN).
  * N is the number of columns on the screen: 2, 3 from sm, 4 from lg, with gaps of 12px, then 16px.
+ * globals.css registers these properties as not inherited, which keeps restyling cheap as photos are added.
  */
 const PLACE_ITEMS = [
   '*:[grid-row:1] *:[grid-column:var(--c2)] *:[margin-top:calc(var(--y2)*100%_+_var(--k2)*0.75rem)]',

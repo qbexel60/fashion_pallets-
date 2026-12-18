@@ -85,7 +85,7 @@ export const smallPhoto = (thumb: string) =>
  */
 export function photoSrcSet(photo: { thumb: string; width: number }) {
   if (!PHOTO_THUMB.test(photo.thumb)) return undefined;
-  // A photo narrower than a copy's width kept its own width (none are, today)
+  // A photo narrower than a copy's width kept its own width (two of them are narrower than 600px, none than 320px)
   const width = (size: number) => Math.min(size, photo.width || size);
   return `${smallPhoto(photo.thumb)} ${width(320)}w, ${photo.thumb} ${width(600)}w`;
 }
