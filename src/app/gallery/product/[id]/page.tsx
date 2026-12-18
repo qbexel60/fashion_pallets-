@@ -20,13 +20,13 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const detail = productDetail(id);
-  if (!detail) {
-    // Unknown ids show the 404 page. notFound() here too puts not-found.tsx's title in the page's data, not just its
-    // HTML, so the tab keeps it once the page loads. Old ids of merged products redirect instead (see Page).
-    if (currentProductId(id) === id) notFound();
-    return {};
-  }
+  // Old ids of merged products redirect to the merged product (see Page) and get its metadata, so an in-app link to
+  // one shows that product's title straight away, not the site's plain title until the redirect lands. (Calling
+  // permanentRedirect here instead leaves the tab with no title meanwhile.)
+  const detail = productDetail(currentProductId(id));
+  // Unknown ids show the 404 page. notFound() here too puts not-found.tsx's title in the page's data, not just its
+  // HTML, so the tab keeps it once the page loads.
+  if (!detail) notFound();
   const { product, real, reviews, videos } = detail;
   const counts = [
     plural(real.length, 'real picture'),
