@@ -131,13 +131,31 @@ export function productNames(): Record<string, string> {
 
 /** Product id -> every name it was pre-ordered under, lowercased, for search */
 export function productSearchNames(): Record<string, string> {
-  return Object.fromEntries(
-    products.map((p) => [p.id, [p.name, ...(p.otherNames ?? [])].join(' | ').toLowerCase()]),
-  );
+  return Object.fromEntries(products.map((p) => [p.id, [p.name, ...(p.otherNames ?? [])].join(' | ').toLowerCase()]));
 }
 
 export function productIds() {
   return products.map((p) => p.id);
+}
+
+/** "2026-07" -> a month count, to subtract one month from another */
+const monthNumber = (month: string) => {
+  const [year, m] = month.split('-').map(Number);
+  return year * 12 + m - 1;
+};
+
+/** The newest pre-order month in the gallery */
+const newestMonth = Math.max(...products.map((p) => monthNumber(p.month)));
+
+/** Months after its pre-order month during which a product may still be on its way */
+const ON_THE_WAY_MONTHS = 2;
+
+/**
+ * True when the product's latest pre-order is among the gallery's newest (this month or the 2 before it), so it may
+ * not have arrived yet. Counted from the gallery's newest pre-order rather than today, so built pages stay the same.
+ */
+export function mayNotHaveArrived(product: GalleryProduct) {
+  return newestMonth - monthNumber(product.month) <= ON_THE_WAY_MONTHS;
 }
 
 const mergedInto = new Map(products.flatMap((p) => (p.aliases ?? []).map((alias) => [alias, p.id] as const)));

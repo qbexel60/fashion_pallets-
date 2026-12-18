@@ -4,6 +4,12 @@ import Link from 'next/link';
 import { Facebook, Instagram } from 'lucide-react';
 import { IoLogoWhatsapp } from 'react-icons/io';
 import socialLinks from '@/constants/socialLinks';
+import CurrentYear from './CurrentYear';
+
+// 40x44px tap area around the 24px icons; the icons stay where they were
+const iconLink = 'inline-flex h-11 w-10 items-center justify-center rounded-full hover:text-gray-300 transition-colors';
+// Taller tap area for text links, without moving the text
+const textLink = 'inline-block py-2.5 -my-2.5 hover:text-gray-300 transition-colors';
 
 export default function Footer() {
   return (
@@ -15,7 +21,7 @@ export default function Footer() {
               <Image
                 src="/logo/fashionpallet.webp"
                 className="cursor-pointer w-[100px] h-[50px] mb-4"
-                alt="Fashion Pallet BD Logo"
+                alt="Fashion Palette BD"
                 width={100}
                 height={50}
               />
@@ -64,42 +70,27 @@ export default function Footer() {
           <div>
             <h3 className="text-lg font-semibold mb-4">Contact Us</h3>
             <p className="mb-2">Rose Villa, Sontosh, Tangail Sadar, Tangail</p>
-            <a
-              href="tel:+8801973415089"
-              className="hover:text-gray-300 transition-colors"
-            >
+            <a href="tel:+8801943415089" className={textLink}>
               +880 1943 415089
             </a>
             <p className="mt-2">
-              <a
-                href="mailto:info@fashionpalletbd.com"
-                className="hover:text-gray-300 transition-colors"
-              >
-                info@fashionpalletbd.com
+              <a href="mailto:info@fashionpalletebd.com" className={textLink}>
+                info@fashionpalletebd.com
               </a>
             </p>
           </div>
 
           <div>
             <h3 className="text-lg font-semibold mb-4">Follow Us</h3>
-            <div className="flex space-x-4">
-              <a
-                href={socialLinks.facebook}
-                className="hover:text-gray-300 transition-colors"
-              >
-                <Facebook size={24} />
+            <div className="flex -mx-2 -my-2.5">
+              <a href={socialLinks.facebook} aria-label="Facebook" className={iconLink}>
+                <Facebook size={24} aria-hidden="true" />
               </a>
-              <a
-                href={socialLinks.instagram}
-                className="hover:text-gray-300 transition-colors"
-              >
-                <Instagram size={24} />
+              <a href={socialLinks.instagram} aria-label="Instagram" className={iconLink}>
+                <Instagram size={24} aria-hidden="true" />
               </a>
-              <a
-                href={socialLinks.whatsApp}
-                className="hover:text-gray-300 transition-colors"
-              >
-                <IoLogoWhatsapp size={24} />
+              <a href={socialLinks.whatsApp} aria-label="WhatsApp" className={iconLink}>
+                <IoLogoWhatsapp size={24} aria-hidden="true" />
               </a>
             </div>
           </div>
@@ -107,8 +98,7 @@ export default function Footer() {
 
         <div className="mt-8 pt-8 border-t border-gray-800 text-center">
           <p className="text-sm text-gray-400">
-            &copy; {new Date().getFullYear()} Fashion Pallete BD. All rights
-            reserved.
+            &copy; <CurrentYear initial={new Date().getFullYear()} /> Fashion Palette BD. All rights reserved.
           </p>
         </div>
       </div>

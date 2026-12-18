@@ -22,9 +22,10 @@ export default function SearchField({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
+        // 16px text on phones: iPhones zoom the page into any smaller field when it is tapped
         className={cn(
-          'w-full rounded-full bg-white/[0.06] py-2.5 pl-11 font-sans text-sm text-white outline-none ring-1 ring-white/10 transition placeholder:text-white/40 focus:bg-white/[0.09] focus:ring-white/30',
-          value ? 'pr-10' : 'pr-4',
+          'w-full rounded-full bg-white/[0.06] py-2.5 pl-11 font-sans text-base text-white outline-none ring-1 ring-white/10 transition placeholder:text-white/40 focus:bg-white/[0.09] focus:ring-white/30 sm:text-sm',
+          value ? 'pr-12' : 'pr-4',
         )}
       />
       {value && (
@@ -32,7 +33,7 @@ export default function SearchField({
           type="button"
           onClick={() => onChange('')}
           aria-label="Clear search"
-          className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-white/50 hover:bg-white/10 hover:text-white"
+          className="absolute right-1 top-1/2 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-full text-white/50 hover:bg-white/10 hover:text-white"
         >
           <X className="h-3.5 w-3.5" />
         </button>

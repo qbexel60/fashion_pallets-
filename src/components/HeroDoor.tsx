@@ -79,27 +79,27 @@ const HeroDoor = () => {
           <Image
             className="z-50 absolute object-cover w-[190px] top-[30px] left-[-80px] float-top-left"
             src="/images/bag-s.svg"
-            alt="bag"
+            alt=""
             width={1020}
             height={1000}
           />
           <Image
             className="z-50 absolute object-cover w-[160px] top-[40px] right-[-70px] float-top-right"
             src="/images/make-up.svg"
-            alt="bed"
+            alt=""
             width={1020}
             height={1000}
           />
           <Image
             src="/images/shoe-s.svg"
-            alt="shoe"
+            alt=""
             className="z-50 absolute object-cover w-[120px] bottom-[45px] left-[-45px] float-bottom-left"
             width={1020}
             height={1000}
           />
           <Image
             src="/images/watch-s.svg"
-            alt="shoe"
+            alt=""
             className="z-50 absolute object-cover w-[120px] bottom-[30px] right-[-50px] float-bottom-right"
             width={1020}
             height={1000}
@@ -166,27 +166,27 @@ const HeroDoor = () => {
           <Image
             className="absolute object-cover w-[280px] lg:w-[320px] top-[10%] left-[5%] float-top-left opacity-90"
             src="/images/bag-s.svg"
-            alt="bag"
+            alt=""
             width={1020}
             height={1000}
           />
           <Image
             className="absolute object-cover w-[240px] lg:w-[280px] top-[8%] right-[8%] float-top-right opacity-90"
             src="/images/make-up.svg"
-            alt="makeup"
+            alt=""
             width={1020}
             height={1000}
           />
           <Image
             src="/images/shoe-s.svg"
-            alt="shoe"
+            alt=""
             className="absolute object-cover w-[200px] lg:w-[240px] bottom-[15%] left-[8%] float-bottom-left opacity-90"
             width={1020}
             height={1000}
           />
           <Image
             src="/images/watch-s.svg"
-            alt="watch"
+            alt=""
             className="absolute object-cover w-[200px] lg:w-[240px] bottom-[12%] right-[6%] float-bottom-right opacity-90"
             width={1020}
             height={1000}

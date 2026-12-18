@@ -1,54 +1,24 @@
 import React from 'react';
 import { getProducts } from '@/lib/products';
 import ProductsList from '@/components/products/ProductsList';
+import { isPreOrder } from '@/components/products/shop';
 
-// ISR: Revalidate every 24 hours (86400 seconds)
+// A static page (ISR): rebuilt once a day, and right after every product change in the admin
+// (the admin API calls revalidatePath('/products/list')). If a rebuild fails, the last good copy
+// keeps being served. The tab in the address (?tab=stock) is picked in the browser by
+// ProductsList, so this page must not read searchParams: that would render it on every visit.
 export const revalidate = 86400;
 
-type Product = {
-  id: string;
-  name: string;
-  description: string;
-  imglink: string;
-  price: number;
-  offerPrice?: number | null;
-  quantity: number;
-  type: string;
-  deliveryTime: string;
-};
-
-type Props = {
-  searchParams: Promise<{ tab?: string }>;
-};
-
-export default async function ProductsListPage({ searchParams }: Props) {
-  // Fetch products ONCE on server
-  const allProducts = await getProducts();
-  const params = await searchParams;
-  const initialTab = params.tab === 'stock' ? 'stock' : 'pre-order';
-
-  // Filter products by type ONCE
-  const preOrderProducts = allProducts.filter(
-    (product: Product) =>
-      product.type?.toLowerCase().includes('pre-order') ||
-      product.type?.toLowerCase().includes('preorder') ||
-      product.type?.toLowerCase() === 'pre-order'
-  );
-
-  const stockProducts = allProducts.filter(
-    (product: Product) =>
-      product.type?.toLowerCase().includes('stock') ||
-      product.type?.toLowerCase() === 'stock' ||
-      (!product.type?.toLowerCase().includes('pre-order') &&
-        !product.type?.toLowerCase().includes('preorder'))
-  );
+export default async function ProductsListPage() {
+  const products = await getProducts();
+  const preOrderProducts = products.filter((product) => isPreOrder(product.type));
+  const stockProducts = products.filter((product) => !isPreOrder(product.type));
 
   return (
     <div className="font-sans">
       <div className="container mx-auto px-4 py-10 md:py-14">
-
         {/* Client component handles tab switching without refetching */}
-        <ProductsList preOrderProducts={preOrderProducts} stockProducts={stockProducts} initialTab={initialTab} />
+        <ProductsList preOrderProducts={preOrderProducts} stockProducts={stockProducts} />
       </div>
     </div>
   );
