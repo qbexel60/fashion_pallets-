@@ -1,6 +1,5 @@
 'use client';
 
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -9,7 +8,8 @@ import { Textarea } from '../ui/textarea';
 import Container from '../Container';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import socialLinks from '@/constants/socialLinks';
-import { CONTACT_HONEYPOT, contactSchema, type ContactFormValues } from '@/lib/contact-schema';
+// Not contact-schema: its zod would come along to the browser. The server checks the same rules with zod again.
+import { CONTACT_HONEYPOT, contactRules, normalizeContact, type ContactFields } from '@/lib/contact-rules';
 
 const SEND_FAILED = 'Failed to send message. Please try again.';
 
@@ -24,8 +24,7 @@ export function ContactUsForm() {
   // Set when the message went out, so submit() knows to empty the form
   const sent = useRef(false);
 
-  const form = useForm<ContactFormValues>({
-    resolver: zodResolver(contactSchema),
+  const form = useForm<ContactFields>({
     defaultValues: {
       name: '',
       email: '',
@@ -34,7 +33,7 @@ export function ContactUsForm() {
     },
   });
 
-  async function onSubmit(values: ContactFormValues) {
+  async function onSubmit(values: ContactFields) {
     setIsSubmitting(true);
     setIsSubmitted(false);
     setError(null);
@@ -42,7 +41,7 @@ export function ContactUsForm() {
     try {
       const response = await fetch('/api/send', {
         method: 'POST',
-        body: JSON.stringify({ ...values, [CONTACT_HONEYPOT]: honeypot.current?.value ?? '' }),
+        body: JSON.stringify({ ...normalizeContact(values), [CONTACT_HONEYPOT]: honeypot.current?.value ?? '' }),
         headers: {
           'Content-Type': 'application/json',
         },
@@ -90,6 +89,7 @@ export function ContactUsForm() {
           <FormField
             control={form.control}
             name="name"
+            rules={contactRules.name}
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Name</FormLabel>
@@ -103,6 +103,7 @@ export function ContactUsForm() {
           <FormField
             control={form.control}
             name="email"
+            rules={contactRules.email}
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Email</FormLabel>
@@ -122,6 +123,7 @@ export function ContactUsForm() {
           <FormField
             control={form.control}
             name="phone"
+            rules={contactRules.phone}
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Phone Number</FormLabel>
@@ -135,6 +137,7 @@ export function ContactUsForm() {
           <FormField
             control={form.control}
             name="message"
+            rules={contactRules.message}
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Message</FormLabel>
