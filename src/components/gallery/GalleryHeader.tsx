@@ -47,8 +47,9 @@ export default function GalleryHeader({
             href={`/gallery/${tab.section}`}
             aria-current={tab.section === active ? 'page' : undefined}
             className={cn(
-              // At least 44 px tall on phones, for a thumb; from sm up as before
-              'flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 py-2 text-[12.5px] font-medium transition sm:min-h-0 sm:flex-none sm:px-5 sm:text-sm',
+              // At least 44 px tall on phones, for a thumb; from sm up as before. Up to 359 px wide (320 px
+              // phones), less room beside each label, so all four fit inside the pill.
+              'flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 py-2 text-[12.5px] font-medium transition max-[359px]:px-1 sm:min-h-0 sm:flex-none sm:px-5 sm:text-sm',
               tab.section === active
                 ? 'bg-white text-black shadow-[0_2px_12px_rgba(255,255,255,0.15)]'
                 : 'text-white/65 hover:text-white',

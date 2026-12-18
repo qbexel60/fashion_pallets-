@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useBackToClose } from '@/hooks/useBackToClose';
+import { usePageLock } from '@/hooks/usePageLock';
 import { KIND_LABEL, formatDate, productHref, type GalleryKind, type GalleryPhoto } from '@/lib/gallery-shared';
 
 export type LightboxItem = { photo: GalleryPhoto; kind: GalleryKind };
@@ -72,18 +73,7 @@ export default function Lightbox({
 
   // No page scrolling behind the viewer. A sideways swipe here moves to another photo, so the browser must not also
   // take it as its own swipe back (Chrome on touch screens), which would close the viewer (useBackToClose).
-  // Pinch-zoom still works.
-  useEffect(() => {
-    const { body, documentElement: html } = document;
-    const overflow = body.style.overflow;
-    const overscroll = html.style.overscrollBehaviorX;
-    body.style.overflow = 'hidden';
-    html.style.overscrollBehaviorX = 'none';
-    return () => {
-      body.style.overflow = overflow;
-      html.style.overscrollBehaviorX = overscroll;
-    };
-  }, []);
+  usePageLock();
 
   // Keyboard focus moves into the viewer (so Enter or Space can't press the photo behind it), and back to the
   // photo that opened it when it closes. The viewer itself takes it: no button shows a focus ring after a tap.
