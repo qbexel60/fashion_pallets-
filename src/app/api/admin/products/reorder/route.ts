@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth';
 import { isProductId } from '@/lib/product-input';
+import { refreshShopPages } from '@/lib/products';
 
 type ReorderItem = {
   id: string;
@@ -46,12 +46,7 @@ export async function POST(request: NextRequest) {
       items.map((item) => prisma.product.updateMany({ where: { id: item.id }, data: { sortOrder: item.sortOrder } })),
     );
 
-    try {
-      revalidatePath('/products/list');
-      revalidatePath('/products');
-    } catch {
-      // ignore in dev
-    }
+    refreshShopPages();
 
     return NextResponse.json({ success: true });
   } catch (error) {

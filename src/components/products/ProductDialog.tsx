@@ -143,11 +143,12 @@ export default function ProductDialog({ product, onClose, showOptions = false }:
               aria-label="Show photo full screen"
               className="relative w-full h-56 sm:h-72 md:h-80 rounded-xl overflow-hidden mb-3 sm:mb-4 focus:outline-none focus:ring-2 focus:ring-purple-500"
             >
+              {/* sizes: the dialog's width (max-w-lg, sm:max-w-2xl) minus the page margin, padding and border */}
               <Image
                 src={mainImage}
                 alt={product.name}
                 fill
-                sizes="(min-width: 640px) 624px, 100vw"
+                sizes="(min-width: 704px) 622px, (min-width: 640px) calc(100vw - 82px), (min-width: 536px) 478px, calc(100vw - 58px)"
                 className="object-cover"
               />
             </button>
@@ -169,7 +170,7 @@ export default function ProductDialog({ product, onClose, showOptions = false }:
                       src={imageOrPlaceholder(img)}
                       alt={`${product.name} ${index + 1}`}
                       fill
-                      sizes="80px"
+                      sizes="(min-width: 640px) 78px, 62px"
                       className="object-cover"
                     />
                   </button>
@@ -387,7 +388,13 @@ function PhotoViewer({ src, alt, onClose }: { src: string; alt: string; onClose:
           ✕
         </button>
         <div className="relative w-full h-full">
-          <Image src={src} alt={alt} fill sizes="(min-width: 1024px) 1024px, 100vw" className="object-contain" />
+          <Image
+            src={src}
+            alt={alt}
+            fill
+            sizes="(min-width: 1024px) 992px, calc(100vw - 32px)"
+            className="object-contain"
+          />
         </div>
       </div>
     </div>

@@ -1,24 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
 import { Prisma } from '@prisma/client';
 import prisma from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth';
 import { deleteImagesFromR2, productImageUrls } from '@/lib/r2';
 import { withoutRemovedImages } from '@/lib/placeholder';
 import { isProductId, parseProductInput } from '@/lib/product-input';
+import { refreshShopPages } from '@/lib/products';
 
 type Params = { params: Promise<{ id: string }> };
 
 const NOT_FOUND = { error: 'Product not found' };
-
-function refreshShopPages() {
-  try {
-    revalidatePath('/products/list');
-    revalidatePath('/products');
-  } catch {
-    // In dev, revalidatePath can be a no-op; ignore errors
-  }
-}
 
 function isNotFound(error: unknown) {
   return error instanceof Prisma.PrismaClientKnownRequestError && (error.code === 'P2025' || error.code === 'P2023');
@@ -92,6 +83,8 @@ export async function PUT(request: NextRequest, { params }: Params) {
     if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
 
     const product = await prisma.product.update({ where: { id }, data: parsed.data });
+    // Right after the change is saved, so the shop shows it even if the clean-up below fails.
+    refreshShopPages();
 
     const stillUsed = new Set(productImageUrls(product));
     await deleteUnusedImages(
@@ -99,7 +92,6 @@ export async function PUT(request: NextRequest, { params }: Params) {
       productImageUrls(previous).filter((url) => !stillUsed.has(url)),
     );
 
-    refreshShopPages();
     return NextResponse.json({ success: true, data: product });
   } catch (error) {
     if (isNotFound(error)) return NextResponse.json(NOT_FOUND, { status: 404 });
@@ -118,9 +110,9 @@ export async function DELETE(_request: NextRequest, { params }: Params) {
 
   try {
     const deleted = await prisma.product.delete({ where: { id } });
+    refreshShopPages();
     await deleteUnusedImages(id, productImageUrls(deleted));
 
-    refreshShopPages();
     return NextResponse.json({ success: true });
   } catch (error) {
     if (isNotFound(error)) return NextResponse.json(NOT_FOUND, { status: 404 });
