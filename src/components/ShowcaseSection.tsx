@@ -1,4 +1,4 @@
-import type { GalleryPhoto } from '@/lib/gallery-shared';
+import { smallPhoto, type GalleryPhoto } from '@/lib/gallery-shared';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import React from 'react';
@@ -51,7 +51,8 @@ const CONTAINER_WIDTHS = [1536, 1280, 1024, 768, 640];
  * the photo wider than its box (a landscape photo in a square or tall box, cropped at the sides).
  */
 function thumbnailSources(image: GalleryPhoto, boxAspect: number) {
-  const small = image.thumb.replace(/-thumb\.webp$/, '-s.webp');
+  // Only gallery photos have the small copy (never video covers): smallPhoto returns any other image as it is
+  const small = smallPhoto(image.thumb);
   const width = image.width > 0 ? image.width : THUMB_WIDTH;
   const smallWidth = Math.min(SMALL_WIDTH, width);
   const thumbWidth = Math.min(THUMB_WIDTH, width);

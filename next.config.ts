@@ -12,6 +12,10 @@ const nextConfig: NextConfig = {
     qualities: [75],
     // Optimized copies are kept for 31 days: R2 files never change (new photos get new names).
     minimumCacheTTL: 2678400,
+    // Next's default widths plus 320 and 480. A shop card on a phone (148-166 px wide) then loads 320 instead of 384
+    // on most 1.75-2x phones and 480 instead of 640 at 2.6-3x: about 30-40% fewer bytes, and never narrower than the
+    // screen draws it. Costs a few dozen more transformations a month (two more widths of each card photo).
+    imageSizes: [16, 32, 48, 64, 96, 128, 256, 320, 384, 480],
   },
   async rewrites() {
     return {

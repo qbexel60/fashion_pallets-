@@ -127,15 +127,42 @@ body {
  * Where each photo of a gallery wall sits (Masonry.tsx sets these on the photo's own element): not passed down to
  * everything inside the photo, so the browser has less to restyle when "Show more" adds photos.
  */
-@property --c2 { syntax: '*'; inherits: false; }
-@property --y2 { syntax: '*'; inherits: false; }
-@property --k2 { syntax: '*'; inherits: false; }
-@property --c3 { syntax: '*'; inherits: false; }
-@property --y3 { syntax: '*'; inherits: false; }
-@property --k3 { syntax: '*'; inherits: false; }
-@property --c4 { syntax: '*'; inherits: false; }
-@property --y4 { syntax: '*'; inherits: false; }
-@property --k4 { syntax: '*'; inherits: false; }
+@property --c2 {
+  syntax: '*';
+  inherits: false;
+}
+@property --y2 {
+  syntax: '*';
+  inherits: false;
+}
+@property --k2 {
+  syntax: '*';
+  inherits: false;
+}
+@property --c3 {
+  syntax: '*';
+  inherits: false;
+}
+@property --y3 {
+  syntax: '*';
+  inherits: false;
+}
+@property --k3 {
+  syntax: '*';
+  inherits: false;
+}
+@property --c4 {
+  syntax: '*';
+  inherits: false;
+}
+@property --y4 {
+  syntax: '*';
+  inherits: false;
+}
+@property --k4 {
+  syntax: '*';
+  inherits: false;
+}
 
 /* Floating hero pictures (HeroDoor) */
 @keyframes floatTopLeft {

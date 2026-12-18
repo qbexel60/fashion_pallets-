@@ -11,7 +11,9 @@ import { useEscapeKey, useFocusTrap, useScrollLock } from './products/overlay';
 const navItems = [
   { icon: Home, label: 'Home', href: '/' },
   { icon: Image, label: 'Gallery', href: '/gallery/preOrdered' },
-  { icon: ShoppingCart, label: 'Products', href: '/products/list' },
+  // prefetch: Next.js keeps this page's own prefetch. Without it, right after a full load of
+  // /products/list?tab=stock the menu's prefetch is matched to that page's data, and a tap waits for the network.
+  { icon: ShoppingCart, label: 'Products', href: '/products/list', prefetch: true },
   { icon: Info, label: 'How our Pre-Order Works', href: '/#howitworks' },
   { icon: Phone, label: 'Wanna Pre-Order?', href: '/#contact-form' },
 ];
@@ -170,6 +172,7 @@ export default function AnimatedNavbar() {
             >
               <Link
                 href={item.href}
+                prefetch={item.prefetch}
                 onClick={(e) => handleLinkClick(e, item.href)}
                 className="flex items-center space-x-4 py-2 text-white hover:text-white/80 transition-colors"
               >
