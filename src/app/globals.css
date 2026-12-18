@@ -122,3 +122,68 @@ body {
   }
   
 }
+
+/* Floating hero pictures (HeroDoor) */
+@keyframes floatTopLeft {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 0.8;
+  }
+  50% {
+    transform: translate(-10px, -10px) rotate(5deg);
+    opacity: 1;
+  }
+}
+
+@keyframes floatTopRight {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 0.8;
+  }
+  50% {
+    transform: translate(10px, -10px) rotate(-5deg);
+    opacity: 1;
+  }
+}
+
+@keyframes floatBottomLeft {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 0.8;
+  }
+  50% {
+    transform: translate(-10px, 10px) rotate(-5deg);
+    opacity: 1;
+  }
+}
+
+@keyframes floatBottomRight {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 0.8;
+  }
+  50% {
+    transform: translate(10px, 10px) rotate(5deg);
+    opacity: 1;
+  }
+}
+
+.float-top-left {
+  animation: floatTopLeft 3s ease-in-out infinite;
+}
+
+.float-top-right {
+  animation: floatTopRight 3s ease-in-out infinite;
+}
+
+.float-bottom-left {
+  animation: floatBottomLeft 3s ease-in-out infinite;
+}
+
+.float-bottom-right {
+  animation: floatBottomRight 3s ease-in-out infinite;
+}
