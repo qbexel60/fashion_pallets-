@@ -121,7 +121,9 @@ export default function ImageUpload({
             src={imageOrPlaceholder(value)}
             alt={`${label} preview`}
             fill
-            sizes="(min-width: 640px) 192px, 100vw"
+            // The preview's width in the product form: 190px from 640px up; on phones the form's width, which is the
+            // window minus 68px of page and form padding and borders.
+            sizes="(min-width: 640px) 190px, calc(100vw - 68px)"
             unoptimized={value === linkedUrl}
             className="object-cover"
           />

@@ -112,7 +112,8 @@ export default function MultipleImageUpload({
                 src={imageOrPlaceholder(url)}
                 alt={`Additional image ${index + 1}`}
                 fill
-                sizes="(min-width: 768px) 210px, (min-width: 640px) 33vw, 50vw"
+                // A tile's width in the product form's 2/3/4-column grid (the form is at most 896px wide).
+                sizes="(min-width: 1024px) 201px, (min-width: 768px) 161px, (min-width: 640px) 176px, calc(50vw - 41px)"
                 className="object-cover"
               />
               {/* Always visible, and only in the corner: a tap on the photo itself must not remove it. */}
