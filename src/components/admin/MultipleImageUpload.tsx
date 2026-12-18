@@ -112,7 +112,10 @@ export default function MultipleImageUpload({
                 src={imageOrPlaceholder(url)}
                 alt={`Additional image ${index + 1}`}
                 fill
-                sizes="(min-width: 768px) 210px, (min-width: 640px) 33vw, 50vw"
+                // The photo's width inside a tile's 1px border. Phones: (window - 66px of page and ProductForm padding
+                // and border - the 12px gap) / 2 - 2px. From 640px up: the page container (640, 768, 1024px and up),
+                // ProductForm's 896px cap and p-6, and 3 or 4 columns. Update with that layout.
+                sizes="(min-width: 1024px) 201px, (min-width: 768px) 161px, (min-width: 640px) 176px, calc(50vw - 41px)"
                 className="object-cover"
               />
               {/* Always visible, and only in the corner: a tap on the photo itself must not remove it. */}
