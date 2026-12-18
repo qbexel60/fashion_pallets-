@@ -71,6 +71,25 @@ export type GalleryPhoto = {
   products?: string[];
 };
 
+/** A gallery photo's thumbnail; its 320px copy sits beside it as <hash>-s.webp. Video thumbnails have none. */
+const PHOTO_THUMB = /\/gallery\/(?:preOrdered|real|reviews)\/[^/]+-thumb\.webp$/;
+
+/** The 320px copy of a gallery photo's thumbnail, for small pictures; any other image as it is */
+export const smallPhoto = (thumb: string) =>
+  PHOTO_THUMB.test(thumb) ? thumb.replace(/-thumb\.webp$/, '-s.webp') : thumb;
+
+/**
+ * A photo's 320px copy and its 600px thumbnail, as an <img> srcset. With `sizes` saying how wide the photo shows,
+ * the browser loads the smallest copy that is sharp enough: the 320px one on computers at 1x and on 360px-wide
+ * phones at 2x, the 600px one on sharper screens. Undefined when there is no small copy.
+ */
+export function photoSrcSet(photo: { thumb: string; width: number }) {
+  if (!PHOTO_THUMB.test(photo.thumb)) return undefined;
+  // A photo narrower than a copy's width kept its own width (none are, today)
+  const width = (size: number) => Math.min(size, photo.width || size);
+  return `${smallPhoto(photo.thumb)} ${width(320)}w, ${photo.thumb} ${width(600)}w`;
+}
+
 export type GalleryProduct = {
   id: string;
   name: string;

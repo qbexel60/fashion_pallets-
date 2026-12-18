@@ -1,5 +1,6 @@
 'use client';
 
+import { getImageProps } from 'next/image';
 import { X } from 'lucide-react';
 import FadeImage from './FadeImage';
 import { useUrlParam, type Address } from './useUrlParam';
@@ -8,6 +9,16 @@ import { cn } from '@/lib/utils';
 
 /** The chosen type, kept in the address (?type=shoes); null shows every type */
 export const useCategory = (address: Address) => useUrlParam(address, 'type', GALLERY_CATEGORIES);
+
+/**
+ * A type's photo at the circle's own size (64px, or 128px on sharp screens) from Next's image optimizer: a few KB
+ * from the site itself rather than the whole 600px thumbnail, and off the photo store's few connections, which the
+ * first photos of the page need. 5 photos in 2 sizes: about 10 of the optimizer's 5,000 a month.
+ */
+function circlePhoto(src: string) {
+  const { props } = getImageProps({ src, alt: '', width: 64, height: 64 });
+  return { src: props.src, srcSet: props.srcSet };
+}
 
 /** One round photo button per type, in one row. Tapping the chosen one again shows everything. */
 export default function CategoryFilter({
@@ -42,10 +53,9 @@ export default function CategoryFilter({
               >
                 {covers[category] && (
                   <FadeImage
-                    src={covers[category]}
+                    {...circlePhoto(covers[category])}
                     alt=""
                     fill
-                    sizes="64px"
                     className="object-cover group-hover:scale-[1.06]"
                   />
                 )}

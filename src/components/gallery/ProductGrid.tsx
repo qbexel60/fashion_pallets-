@@ -14,6 +14,7 @@ import {
   CATEGORY_LABEL,
   formatMonth,
   matchesProduct,
+  photoSrcSet,
   plural,
   productHref,
   sortProducts,
@@ -22,6 +23,10 @@ import {
 } from '@/lib/gallery-shared';
 
 const PAGE_SIZE = 48;
+
+/** How wide a cover shows: a column of the grid (2 to 5) in the page's 1280px, less its padding and the gaps */
+const COVER_SIZES =
+  '(min-width: 1280px) 231px, (min-width: 1024px) calc((100vw - 108px) / 4), (min-width: 640px) calc((100vw - 88px) / 3), calc(50vw - 22px)';
 
 export default function ProductGrid({
   products,
@@ -114,11 +119,13 @@ export default function ProductGrid({
               <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-white/[0.04] ring-1 ring-white/10">
                 <FadeImage
                   src={p.cover.thumb}
+                  srcSet={photoSrcSet(p.cover)}
+                  sizes={COVER_SIZES}
                   alt={p.name}
                   fill
-                  sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
                   // The first row loads first, once the list on screen is the one the address asks for
                   priority={address.settled && i < 4}
+                  fetchPriority={address.settled && i < 2 ? 'high' : undefined}
                   className="object-cover group-hover:scale-[1.04]"
                 />
                 {(p.real > 0 || p.reviews > 0) && (
