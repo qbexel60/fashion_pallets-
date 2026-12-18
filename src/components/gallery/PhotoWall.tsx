@@ -12,6 +12,7 @@ import { useAddress } from './useUrlParam';
 import {
   CATEGORY_LABEL,
   KIND_LABEL,
+  photoSrcSet,
   sortPhotos,
   type GalleryCategory,
   type GalleryKind,
@@ -22,6 +23,10 @@ import { cn } from '@/lib/utils';
 const PAGE_SIZE = 30;
 
 const photoRatio = (photo: GalleryPhoto) => photo.height / photo.width;
+
+/** How wide a photo shows: a column of the wall (2, 3 or 4) in the page's 1280px, less its padding and the gaps */
+const PHOTO_SIZES =
+  '(min-width: 1280px) 296px, (min-width: 1024px) calc((100vw - 96px) / 4), (min-width: 640px) calc((100vw - 80px) / 3), calc(50vw - 22px)';
 
 /** A masonry wall of real pictures or reviews, each labelled with its product. */
 export default function PhotoWall({
@@ -131,7 +136,7 @@ export default function PhotoWall({
         </div>
       ) : (
         <Masonry items={shown} ratio={photoRatio}>
-          {(photo, i) => {
+          {(photo, i, style) => {
             const name = (photo.products ?? [])
               .map((id) => names[id])
               .filter(Boolean)
@@ -141,16 +146,19 @@ export default function PhotoWall({
                 key={photo.url}
                 type="button"
                 onClick={() => setOpen(i)}
+                style={style}
                 className="group relative block w-full overflow-hidden rounded-2xl bg-white/[0.04] ring-1 ring-white/10"
               >
                 <FadeImage
                   src={photo.thumb}
-                  width={photo.width}
-                  height={photo.height}
+                  srcSet={photoSrcSet(photo)}
+                  sizes={PHOTO_SIZES}
                   alt={name || KIND_LABEL[kind]}
+                  fill
                   // The first row loads first, once the list on screen is the one the address asks for
                   priority={address.settled && i < 4}
-                  className="h-auto w-full group-hover:scale-[1.03]"
+                  fetchPriority={address.settled && i < 2 ? 'high' : undefined}
+                  className="object-cover group-hover:scale-[1.03]"
                 />
                 {name && (
                   <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent px-3 pb-2.5 pt-10 text-left font-sans text-[12px] font-medium leading-tight text-white">

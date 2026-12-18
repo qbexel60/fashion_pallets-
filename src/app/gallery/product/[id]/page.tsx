@@ -28,10 +28,19 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     ...(videos.length ? [plural(videos.length, 'video')] : []),
     plural(reviews.length, 'customer review'),
   ];
+  const photo = detail.preOrdered[0];
   return {
     title: `${product.name} · Gallery · Fashion Palette BD`,
     description: `${product.name}, pre-ordered ${preOrderMonths(product).join(', ')}. ${counts.slice(0, -1).join(', ')} and ${counts.at(-1)}.`,
-    openGraph: { images: [detail.preOrdered[0]?.url].filter(Boolean) },
+    // Link previews show the product's photo. This replaces the layout's whole openGraph, so it repeats the site's
+    // name and type; without a photo it is left out, and the layout's own picture shows.
+    ...(photo && {
+      openGraph: {
+        siteName: 'Fashion Palette BD',
+        type: 'website',
+        images: [{ url: photo.url, width: photo.width, height: photo.height, alt: product.name }],
+      },
+    }),
   };
 }
 
@@ -43,7 +52,13 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const detail = productDetail(id);
   if (!detail) notFound();
   const { product, preOrdered, real, reviews, videos, newer, older } = detail;
-  const names = productNames();
+  // Only the names this page can show: this product's, and those of the products in its photos and videos
+  const allNames = productNames();
+  const shownIds = new Set([
+    product.id,
+    ...[...preOrdered, ...real, ...reviews, ...videos].flatMap((m) => m.products ?? []),
+  ]);
+  const names = Object.fromEntries([...shownIds].filter((pid) => pid in allNames).map((pid) => [pid, allNames[pid]]));
   // Small photos of the products in its videos, for the video player
   const allCovers = productCovers();
   const covers = Object.fromEntries(

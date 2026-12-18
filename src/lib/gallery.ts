@@ -13,6 +13,7 @@ import {
   type GalleryVideo,
   type ProductSummary,
   productVideoOrder,
+  smallPhoto,
 } from './gallery-shared';
 
 const gallery = data as unknown as {
@@ -119,9 +120,13 @@ export function productSold(): Record<string, number> {
   return Object.fromEntries(productSummaries().map((p) => [p.id, soldCount(p)]));
 }
 
-/** Product id -> its cover's small image, for the video player */
+/**
+ * Product id -> its cover's small image, for the 36-40px circles in the video player: the 320px copy, about 13 KB
+ * instead of the 600px thumbnail's 40. Not through the image optimizer: there are 217 covers, and its monthly quota
+ * is better kept for the shop.
+ */
 export function productCovers(): Record<string, string> {
-  return Object.fromEntries(products.map((p) => [p.id, preOrderedBy.get(p.id)![0].thumb]));
+  return Object.fromEntries(products.map((p) => [p.id, smallPhoto(preOrderedBy.get(p.id)![0].thumb)]));
 }
 
 /** Product id -> name, for captions */
