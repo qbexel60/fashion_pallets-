@@ -1,108 +1,37 @@
-'use client'
-import React from 'react';
 import { IoLogoWhatsapp } from 'react-icons/io';
 import { FaFacebook } from 'react-icons/fa';
-import Image from 'next/image';
+import HeroImage from './HeroImage';
 
+// A server component: the float-* animations of the pictures are in globals.css
 const HeroDoor = () => {
   return (
     <>
-      <style jsx global>{`
-        @keyframes floatTopLeft {
-          0%,
-          100% {
-            transform: translate(0, 0) rotate(0deg);
-            opacity: 0.8;
-          }
-          50% {
-            transform: translate(-10px, -10px) rotate(5deg);
-            opacity: 1;
-          }
-        }
-
-        @keyframes floatTopRight {
-          0%,
-          100% {
-            transform: translate(0, 0) rotate(0deg);
-            opacity: 0.8;
-          }
-          50% {
-            transform: translate(10px, -10px) rotate(-5deg);
-            opacity: 1;
-          }
-        }
-
-        @keyframes floatBottomLeft {
-          0%,
-          100% {
-            transform: translate(0, 0) rotate(0deg);
-            opacity: 0.8;
-          }
-          50% {
-            transform: translate(-10px, 10px) rotate(-5deg);
-            opacity: 1;
-          }
-        }
-
-        @keyframes floatBottomRight {
-          0%,
-          100% {
-            transform: translate(0, 0) rotate(0deg);
-            opacity: 0.8;
-          }
-          50% {
-            transform: translate(10px, 10px) rotate(5deg);
-            opacity: 1;
-          }
-        }
-
-        .float-top-left {
-          animation: floatTopLeft 3s ease-in-out infinite;
-        }
-
-        .float-top-right {
-          animation: floatTopRight 3s ease-in-out infinite;
-        }
-
-        .float-bottom-left {
-          animation: floatBottomLeft 3s ease-in-out infinite;
-        }
-
-        .float-bottom-right {
-          animation: floatBottomRight 3s ease-in-out infinite;
-        }
-      `}</style>
-
       {/* Mobile Version - Keep exactly as is */}
       <div className="flex overflow-x-hidden pt-6 pb-8 max-md:mt-[0px] max-md:justify-center justify-between max-md:flex-col items-center md:hidden">
         <div className="w-full relative max-md:w-[80%]">
-          <Image
+          <HeroImage
+            name="bag"
+            alt=""
+            sizes="190px"
             className="z-50 absolute object-cover w-[190px] top-[30px] left-[-80px] float-top-left"
-            src="/images/bag-s.svg"
-            alt="bag"
-            width={1020}
-            height={1000}
           />
-          <Image
+          <HeroImage
+            name="makeup"
+            alt=""
+            sizes="160px"
             className="z-50 absolute object-cover w-[160px] top-[40px] right-[-70px] float-top-right"
-            src="/images/make-up.svg"
-            alt="bed"
-            width={1020}
-            height={1000}
           />
-          <Image
-            src="/images/shoe-s.svg"
-            alt="shoe"
+          <HeroImage
+            name="shoe"
+            alt=""
+            sizes="120px"
             className="z-50 absolute object-cover w-[120px] bottom-[45px] left-[-45px] float-bottom-left"
-            width={1020}
-            height={1000}
           />
-          <Image
-            src="/images/watch-s.svg"
-            alt="shoe"
+          <HeroImage
+            name="watch"
+            alt=""
+            sizes="120px"
             className="z-50 absolute object-cover w-[120px] bottom-[30px] right-[-50px] float-bottom-right"
-            width={1020}
-            height={1000}
           />
 
           <div className="custome-shadow-1"></div>
@@ -128,8 +57,7 @@ const HeroDoor = () => {
                 <span className="font-bold bg-[#5c1d64] mx-1 inline-block animate-pulse text-white py-[2px] px-[4px]">
                   pre-order
                 </span>
-                drops of trendy {"women's"} bags, shoes, watches, and more at
-                Fashion Palette BD. Handpicked from
+                drops of trendy {"women's"} bags, shoes, watches, and more at Fashion Palette BD. Handpicked from
                 <span className="font-bold bg-[#5c1d64] mx-1 inline-block animate-pulse text-white py-[2px] px-[4px]">
                   China
                 </span>
@@ -160,36 +88,32 @@ const HeroDoor = () => {
       <div className="hidden md:flex mt-5 relative min-h-[90vh] items-center justify-center overflow-hidden px-8 lg:px-16 py-20">
         {/* Background Gradient */}
         <div className="absolute inset-0 bg-gradient-to-br from-yellow-50 via-orange-50 to-purple-50"></div>
-        
+
         {/* Floating Decorative Elements */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none z-20">
-          <Image
+          <HeroImage
+            name="bag"
+            alt=""
+            sizes="(min-width: 1024px) 320px, 280px"
             className="absolute object-cover w-[280px] lg:w-[320px] top-[10%] left-[5%] float-top-left opacity-90"
-            src="/images/bag-s.svg"
-            alt="bag"
-            width={1020}
-            height={1000}
           />
-          <Image
+          <HeroImage
+            name="makeup"
+            alt=""
+            sizes="(min-width: 1024px) 280px, 240px"
             className="absolute object-cover w-[240px] lg:w-[280px] top-[8%] right-[8%] float-top-right opacity-90"
-            src="/images/make-up.svg"
-            alt="makeup"
-            width={1020}
-            height={1000}
           />
-          <Image
-            src="/images/shoe-s.svg"
-            alt="shoe"
+          <HeroImage
+            name="shoe"
+            alt=""
+            sizes="(min-width: 1024px) 240px, 200px"
             className="absolute object-cover w-[200px] lg:w-[240px] bottom-[15%] left-[8%] float-bottom-left opacity-90"
-            width={1020}
-            height={1000}
           />
-          <Image
-            src="/images/watch-s.svg"
-            alt="watch"
+          <HeroImage
+            name="watch"
+            alt=""
+            sizes="(min-width: 1024px) 240px, 200px"
             className="absolute object-cover w-[200px] lg:w-[240px] bottom-[12%] right-[6%] float-bottom-right opacity-90"
-            width={1020}
-            height={1000}
           />
         </div>
 
@@ -222,8 +146,7 @@ const HeroDoor = () => {
               <span className="font-bold bg-gradient-to-r from-[#5c1d64] to-[#8B34AA] text-white py-1.5 px-3 rounded-lg mx-2 inline-block animate-pulse shadow-lg">
                 pre-order
               </span>
-              drops of trendy {"women's"} bags, shoes, watches, and more at
-              Fashion Palette BD. Handpicked from
+              drops of trendy {"women's"} bags, shoes, watches, and more at Fashion Palette BD. Handpicked from
               <span className="font-bold bg-gradient-to-r from-[#5c1d64] to-[#8B34AA] text-white py-1.5 px-3 rounded-lg mx-2 inline-block animate-pulse shadow-lg">
                 China
               </span>

@@ -4,7 +4,14 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import ProductPhotos from '@/components/gallery/ProductPhotos';
 import ProductVideos from '@/components/gallery/ProductVideos';
-import { currentProductId, productCovers, productDetail, productIds, productNames } from '@/lib/gallery';
+import {
+  currentProductId,
+  mayNotHaveArrived,
+  productCovers,
+  productDetail,
+  productIds,
+  productNames,
+} from '@/lib/gallery';
 import { plural, preOrderMonths, productHref, type GalleryProduct } from '@/lib/gallery-shared';
 
 export function generateStaticParams() {
@@ -13,18 +20,32 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const detail = productDetail(id);
-  if (!detail) return {};
+  // Old ids of merged products redirect to the merged product (see Page) and get its metadata, so an in-app link to
+  // one shows that product's title straight away, not the site's plain title until the redirect lands. (Calling
+  // permanentRedirect here instead leaves the tab with no title meanwhile.)
+  const detail = productDetail(currentProductId(id));
+  // Unknown ids show the 404 page. notFound() here too puts not-found.tsx's title in the page's data, not just its
+  // HTML, so the tab keeps it once the page loads.
+  if (!detail) notFound();
   const { product, real, reviews, videos } = detail;
   const counts = [
     plural(real.length, 'real picture'),
     ...(videos.length ? [plural(videos.length, 'video')] : []),
     plural(reviews.length, 'customer review'),
   ];
+  const photo = detail.preOrdered[0];
   return {
     title: `${product.name} · Gallery · Fashion Palette BD`,
     description: `${product.name}, pre-ordered ${preOrderMonths(product).join(', ')}. ${counts.slice(0, -1).join(', ')} and ${counts.at(-1)}.`,
-    openGraph: { images: [detail.preOrdered[0]?.url].filter(Boolean) },
+    // Link previews show the product's photo. This replaces the layout's whole openGraph, so it repeats the site's
+    // name and type; without a photo it is left out, and the layout's own picture shows.
+    ...(photo && {
+      openGraph: {
+        siteName: 'Fashion Palette BD',
+        type: 'website',
+        images: [{ url: photo.url, width: photo.width, height: photo.height, alt: product.name }],
+      },
+    }),
   };
 }
 
@@ -36,12 +57,27 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const detail = productDetail(id);
   if (!detail) notFound();
   const { product, preOrdered, real, reviews, videos, newer, older } = detail;
-  const names = productNames();
+  // Only the names this page can show: this product's, and those of the products in its photos and videos
+  const allNames = productNames();
+  const shownIds = new Set([
+    product.id,
+    ...[...preOrdered, ...real, ...reviews, ...videos].flatMap((m) => m.products ?? []),
+  ]);
+  const names = Object.fromEntries([...shownIds].filter((pid) => pid in allNames).map((pid) => [pid, allNames[pid]]));
   // Small photos of the products in its videos, for the video player
   const allCovers = productCovers();
   const covers = Object.fromEntries(
     [...new Set(videos.flatMap((v) => v.products ?? []))].map((pid) => [pid, allCovers[pid]]),
   );
+  // No real pictures or reviews: say why only when it may really still be on its way. A product with real, review
+  // or live videos has arrived, and those show just above.
+  const arrived = videos.some((v) => v.kind !== 'preOrder');
+  const noPhotosNote =
+    real.length || reviews.length || arrived
+      ? null
+      : mayNotHaveArrived(product)
+        ? 'Real pictures and reviews show up here once this product has arrived.'
+        : 'No real pictures or reviews yet.';
 
   return (
     <main className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
@@ -86,11 +122,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         ]}
       />
 
-      {real.length === 0 && reviews.length === 0 && (
-        <p className="mt-10 font-sans text-sm text-white/45">
-          Real pictures and reviews show up here once this product has arrived.
-        </p>
-      )}
+      {noPhotosNote && <p className="mt-10 font-sans text-sm text-white/45">{noPhotosNote}</p>}
 
       <div className="mt-16 flex justify-center">
         <Link

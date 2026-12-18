@@ -13,6 +13,7 @@ import {
   type GalleryVideo,
   type ProductSummary,
   productVideoOrder,
+  smallPhoto,
 } from './gallery-shared';
 
 const gallery = data as unknown as {
@@ -119,9 +120,13 @@ export function productSold(): Record<string, number> {
   return Object.fromEntries(productSummaries().map((p) => [p.id, soldCount(p)]));
 }
 
-/** Product id -> its cover's small image, for the video player */
+/**
+ * Product id -> its cover's small image, for the 36-40px circles in the video player: the 320px copy, about 13 KB
+ * instead of the 600px thumbnail's 40. Not through the image optimizer: there are 217 covers, and its monthly quota
+ * is better kept for the shop.
+ */
 export function productCovers(): Record<string, string> {
-  return Object.fromEntries(products.map((p) => [p.id, preOrderedBy.get(p.id)![0].thumb]));
+  return Object.fromEntries(products.map((p) => [p.id, smallPhoto(preOrderedBy.get(p.id)![0].thumb)]));
 }
 
 /** Product id -> name, for captions */
@@ -131,13 +136,31 @@ export function productNames(): Record<string, string> {
 
 /** Product id -> every name it was pre-ordered under, lowercased, for search */
 export function productSearchNames(): Record<string, string> {
-  return Object.fromEntries(
-    products.map((p) => [p.id, [p.name, ...(p.otherNames ?? [])].join(' | ').toLowerCase()]),
-  );
+  return Object.fromEntries(products.map((p) => [p.id, [p.name, ...(p.otherNames ?? [])].join(' | ').toLowerCase()]));
 }
 
 export function productIds() {
   return products.map((p) => p.id);
+}
+
+/** "2026-07" -> a month count, to subtract one month from another */
+const monthNumber = (month: string) => {
+  const [year, m] = month.split('-').map(Number);
+  return year * 12 + m - 1;
+};
+
+/** The newest pre-order month in the gallery */
+const newestMonth = Math.max(...products.map((p) => monthNumber(p.month)));
+
+/** Months after its pre-order month during which a product may still be on its way */
+const ON_THE_WAY_MONTHS = 2;
+
+/**
+ * True when the product's latest pre-order is among the gallery's newest (this month or the 2 before it), so it may
+ * not have arrived yet. Counted from the gallery's newest pre-order rather than today, so built pages stay the same.
+ */
+export function mayNotHaveArrived(product: GalleryProduct) {
+  return newestMonth - monthNumber(product.month) <= ON_THE_WAY_MONTHS;
 }
 
 const mergedInto = new Map(products.flatMap((p) => (p.aliases ?? []).map((alias) => [alias, p.id] as const)));

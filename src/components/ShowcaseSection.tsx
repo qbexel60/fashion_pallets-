@@ -1,6 +1,5 @@
-import type { GalleryPhoto } from '@/lib/gallery-shared';
+import { smallPhoto, type GalleryPhoto } from '@/lib/gallery-shared';
 import { cn } from '@/lib/utils';
-import Image from 'next/image';
 import Link from 'next/link';
 import React from 'react';
 import { FaArrowRight } from 'react-icons/fa';
@@ -40,6 +39,36 @@ export default function ShowcaseSection({
   );
 }
 
+// Every gallery photo has its 600 px wide thumbnail and, next to it, a 320 px wide copy (<hash>-s.webp)
+const SMALL_WIDTH = 320;
+const THUMB_WIDTH = 600;
+// The container is the screen's width on phones, then 640, 768, 1024, 1280 and 1536 px wide
+const CONTAINER_WIDTHS = [1536, 1280, 1024, 768, 640];
+
+/**
+ * The thumbnail and its small copy, with `sizes` set to the width the photo is drawn at: one of the 3 columns (the
+ * container minus its 2 x 16 px padding and the 2 x 16 px gaps, divided by 3), times `zoom` when object-cover draws
+ * the photo wider than its box (a landscape photo in a square or tall box, cropped at the sides).
+ */
+function thumbnailSources(image: GalleryPhoto, boxAspect: number) {
+  // Only gallery photos have the small copy (never video covers): smallPhoto returns any other image as it is
+  const small = smallPhoto(image.thumb);
+  const width = image.width > 0 ? image.width : THUMB_WIDTH;
+  const smallWidth = Math.min(SMALL_WIDTH, width);
+  const thumbWidth = Math.min(THUMB_WIDTH, width);
+  if (small === image.thumb || smallWidth >= thumbWidth) return {};
+  const aspect = image.width > 0 && image.height > 0 ? image.width / image.height : boxAspect;
+  const zoom = Math.max(1, Math.round((aspect / boxAspect) * 100) / 100);
+  const wider = CONTAINER_WIDTHS.map(
+    (container) => `(min-width: ${container}px) ${Math.ceil(((container - 64) / 3) * zoom)}px`,
+  );
+  const phone = zoom === 1 ? '/ 3' : `* ${Math.round((zoom / 3) * 1000) / 1000}`;
+  return {
+    srcSet: `${small} ${smallWidth}w, ${image.thumb} ${thumbWidth}w`,
+    sizes: [...wider, `calc((100vw - 64px) ${phone})`].join(', '),
+  };
+}
+
 function RenderImage({
   image,
   section,
@@ -48,15 +77,21 @@ function RenderImage({
   section: string;
 }) {
   const aspectRatio = section === 'reviews' ? 'aspect-[9/16]' : 'aspect-[1/1]';
+  const { srcSet, sizes } = thumbnailSources(image, section === 'reviews' ? 9 / 16 : 1);
   return (
     <div>
-      <Image
+      {/* eslint-disable-next-line @next/next/no-img-element -- R2 thumbnails in the sizes the page needs, see above */}
+      <img
         src={image.thumb}
+        srcSet={srcSet}
+        sizes={sizes}
         className={cn('rounded-lg object-cover w-full', aspectRatio)}
         alt={section === 'reviews' ? 'Customer review' : section === 'real' ? 'Real picture' : 'Pre-order product'}
         width={300}
         height={300}
-        unoptimized
+        loading="lazy"
+        decoding="async"
+        style={{ color: 'transparent' }}
       />
     </div>
   );

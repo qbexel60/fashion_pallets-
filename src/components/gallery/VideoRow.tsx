@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import FadeImage from './FadeImage';
-import VideoPlayer from './VideoPlayer';
+import VideoPlayer, { preloadVideoPlayer, usePreloadVideoPlayer } from './LazyVideoPlayer';
 import { DurationBadge, KindBadge } from './VideoBadges';
 import { VIDEO_KIND_LABEL, formatDate, videoName, type GalleryVideo } from '@/lib/gallery-shared';
 import { cn } from '@/lib/utils';
@@ -33,11 +33,18 @@ export default function VideoRow({
   innerClassName?: string;
 }) {
   const [open, setOpen] = useState<number | null>(null);
+  usePreloadVideoPlayer();
   if (!videos.length) return null;
 
   return (
     <>
-      <div className={cn('overflow-x-auto pb-2 [scrollbar-width:none]', className)}>
+      {/* A thin scrollbar for a mouse or trackpad, which can't swipe the row sideways; none on touch screens */}
+      <div
+        className={cn(
+          'overflow-x-auto pb-2 [scrollbar-width:none] [@media(pointer:fine)]:[scrollbar-color:rgba(255,255,255,0.25)_transparent] [@media(pointer:fine)]:[scrollbar-width:thin]',
+          className,
+        )}
+      >
         <div className={cn('flex w-max gap-3 sm:gap-4', innerClassName)}>
           {videos.map((video, i) => {
             const title = video.title || videoName(video, names);
@@ -46,17 +53,15 @@ export default function VideoRow({
                 key={video.url}
                 type="button"
                 onClick={() => setOpen(i)}
+                // The player's code, if it hasn't arrived yet
+                onPointerDown={preloadVideoPlayer}
+                onTouchStart={preloadVideoPlayer}
+                onFocus={preloadVideoPlayer}
                 aria-label={`Play ${VIDEO_KIND_LABEL[video.kind].toLowerCase()} video: ${title}`}
                 className="group block w-[150px] shrink-0 text-left font-sans sm:w-[180px]"
               >
                 <span className="relative block aspect-[9/16] overflow-hidden rounded-2xl bg-white/[0.04] ring-1 ring-white/10">
-                  <FadeImage
-                    src={video.thumb}
-                    alt=""
-                    fill
-                    sizes="180px"
-                    className="object-cover group-hover:scale-[1.03]"
-                  />
+                  <FadeImage src={video.thumb} alt="" fill className="object-cover group-hover:scale-[1.03]" />
                   <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.3)_0%,rgba(0,0,0,0)_25%,rgba(0,0,0,0)_70%,rgba(0,0,0,0.6)_100%)]" />
                   <KindBadge video={video} className="absolute left-2 top-2" />
                   <DurationBadge video={video} className="absolute bottom-2 left-2" />

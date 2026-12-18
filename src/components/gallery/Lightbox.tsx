@@ -4,17 +4,18 @@ import { useEffect, useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
-import {
-  KIND_LABEL,
-  formatDate,
-  productHref,
-  type GalleryKind,
-  type GalleryPhoto,
-} from '@/lib/gallery-shared';
+import { useBackToClose } from '@/hooks/useBackToClose';
+import { KIND_LABEL, formatDate, productHref, type GalleryKind, type GalleryPhoto } from '@/lib/gallery-shared';
 
 export type LightboxItem = { photo: GalleryPhoto; kind: GalleryKind };
 
-/** Full-screen photo viewer: arrows, swipe and keyboard to move, Esc to close. */
+/** A swipe moves to another photo when it goes this far sideways (px), more sideways than down */
+const SWIPE = 50;
+
+/** True while the page is pinch-zoomed in, e.g. to read a review: then a sideways drag moves around the photo */
+const zoomedIn = () => (window.visualViewport?.scale ?? 1) > 1.01;
+
+/** Full-screen photo viewer: arrows, swipe and keyboard to move; Esc, Back or a tap beside the photo to close. */
 export default function Lightbox({
   items,
   index,
@@ -31,16 +32,39 @@ export default function Lightbox({
   /** Show a link to each product in the photo (off on the product's own page) */
   linkProducts?: boolean;
 }) {
-  const touchX = useRef<number | null>(null);
+  const root = useRef<HTMLDivElement>(null);
+  // Where a one-finger touch started; null for pinches and touches on a zoomed-in page
+  const swipe = useRef<{ x: number; y: number } | null>(null);
   const { photo, kind } = items[index];
   const count = items.length;
   const go = (step: number) => onIndex((index + step + count) % count);
 
+  // The phone's Back button closes the viewer instead of leaving the page
+  useBackToClose(true, onClose);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowRight') onIndex((index + 1) % count);
-      if (e.key === 'ArrowLeft') onIndex((index - 1 + count) % count);
+      else if (e.key === 'ArrowRight') onIndex((index + 1) % count);
+      else if (e.key === 'ArrowLeft') onIndex((index - 1 + count) % count);
+      else if (e.key === 'Tab') {
+        // Tab and Shift+Tab go round the viewer's own buttons and links, never to the page behind it
+        const box = root.current;
+        if (!box) return;
+        const targets = Array.from(box.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')).filter(
+          (el) => el.getClientRects().length > 0,
+        );
+        const first = targets[0];
+        const last = targets[targets.length - 1];
+        const active = document.activeElement;
+        const inside = active !== box && active instanceof Node && box.contains(active);
+        if (!first) e.preventDefault();
+        else if (!inside || active === (e.shiftKey ? first : last)) {
+          e.preventDefault();
+          (e.shiftKey ? last : first).focus();
+        }
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -51,6 +75,18 @@ export default function Lightbox({
     document.body.style.overflow = 'hidden';
     return () => {
       document.body.style.overflow = overflow;
+    };
+  }, []);
+
+  // Keyboard focus moves into the viewer (so Enter or Space can't press the photo behind it), and back to the
+  // photo that opened it when it closes. The viewer itself takes it: no button shows a focus ring after a tap.
+  useEffect(() => {
+    const opener = document.activeElement;
+    root.current?.focus({ preventScroll: true });
+    return () => {
+      if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) {
+        opener.focus({ preventScroll: true });
+      }
     };
   }, []);
 
@@ -66,19 +102,35 @@ export default function Lightbox({
 
   return (
     <div
+      ref={root}
       role="dialog"
       aria-modal="true"
       aria-label={KIND_LABEL[kind]}
-      className="fixed inset-0 z-[7000] flex flex-col bg-black/95 font-sans backdrop-blur-md animate-in fade-in duration-200"
-      onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
+      tabIndex={-1}
+      className="fixed inset-0 z-[7000] flex flex-col bg-black/95 font-sans outline-none backdrop-blur-md animate-in fade-in duration-200"
+      // Only a one-finger swipe on a page that isn't zoomed in moves to another photo: pinching to zoom into a
+      // photo, or moving around a zoomed one, leaves it where it is
+      onTouchStart={(e) => {
+        const touch = e.touches[0];
+        swipe.current = e.touches.length === 1 && !zoomedIn() ? { x: touch.clientX, y: touch.clientY } : null;
+      }}
+      onTouchMove={(e) => {
+        if (e.touches.length > 1) swipe.current = null;
+      }}
+      onTouchCancel={() => {
+        swipe.current = null;
+      }}
       onTouchEnd={(e) => {
-        if (touchX.current === null) return;
-        const dx = e.changedTouches[0].clientX - touchX.current;
-        if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
-        touchX.current = null;
+        const start = swipe.current;
+        swipe.current = null;
+        if (!start || e.touches.length > 0 || zoomedIn()) return;
+        const touch = e.changedTouches[0];
+        const dx = touch.clientX - start.x;
+        const dy = touch.clientY - start.y;
+        if (Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
       }}
     >
-      <div className="flex items-center justify-between px-4 py-3 text-sm tabular-nums text-white/55">
+      <div className="flex items-center justify-between px-4 py-2 text-sm tabular-nums text-white/55">
         <span>
           {index + 1} / {count}
         </span>
@@ -86,13 +138,17 @@ export default function Lightbox({
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="rounded-full p-2 text-white/80 transition hover:bg-white/10 hover:text-white"
+          className="-mr-1 grid h-11 w-11 place-items-center rounded-full text-white/80 transition hover:bg-white/10 hover:text-white"
         >
           <X className="h-5 w-5" />
         </button>
       </div>
 
-      <div className="relative flex min-h-0 flex-1 items-center justify-center px-3 sm:px-20" onClick={onClose}>
+      {/* Sized by this box, not by the screen's height (dvh), so tall photos fit on older phones too */}
+      <div
+        className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-3 sm:px-20"
+        onClick={onClose}
+      >
         <Image
           key={photo.url}
           src={photo.url}
@@ -102,7 +158,7 @@ export default function Lightbox({
           unoptimized
           priority
           onClick={(e) => e.stopPropagation()}
-          className="h-auto max-h-[calc(100dvh-11rem)] w-auto max-w-full rounded-xl object-contain animate-in fade-in zoom-in-[0.98] duration-300"
+          className="h-auto max-h-full w-auto max-w-full rounded-xl object-contain animate-in fade-in zoom-in-[0.98] duration-300"
         />
         {count > 1 && (
           <>
@@ -145,10 +201,13 @@ export default function Lightbox({
           </div>
           {linkProducts &&
             productIds.map((id) => (
+              // replace: the product page takes the viewer's place in the history, so Back from it comes back to
+              // the photos, not to a closed viewer that needs a second Back
               <Link
                 key={id}
                 href={productHref(id)}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-black transition hover:bg-white/85"
+                replace
+                className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-semibold text-black transition hover:bg-white/85"
               >
                 {productIds.length > 1 ? names[id] : 'View product'}
                 <ArrowRight className="h-3.5 w-3.5" />

@@ -3,9 +3,10 @@
 import { useMemo, useState } from 'react';
 import CategoryFilter, { useCategory } from './CategoryFilter';
 import FadeImage from './FadeImage';
-import VideoPlayer from './VideoPlayer';
+import VideoPlayer, { preloadVideoPlayer, usePreloadVideoPlayer } from './LazyVideoPlayer';
 import { DurationBadge, KindBadge } from './VideoBadges';
-import { useUrlParam } from './useUrlParam';
+import { useListMemory } from './useListMemory';
+import { useAddress, useUrlParam } from './useUrlParam';
 import {
   CATEGORY_LABEL,
   VIDEO_KINDS,
@@ -40,10 +41,22 @@ export default function VideoWall({
   /** Type -> photo shown in its button */
   covers: Record<GalleryCategory, string>;
 }) {
-  const [type, setType] = useCategory();
-  const [kind, setKind] = useUrlParam('kind', VIDEO_KINDS);
+  const address = useAddress();
+  const [type, setType] = useCategory(address);
+  const [kind, setKind] = useUrlParam(address, 'kind', VIDEO_KINDS);
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [open, setOpen] = useState<number | null>(null);
+  usePreloadVideoPlayer();
+
+  // Back from a product page finds "Show more" and the scroll position as they were
+  useListMemory(
+    'videos',
+    { visible },
+    (saved) => {
+      if (typeof saved.visible === 'number' && saved.visible > PAGE_SIZE) setVisible(saved.visible);
+    },
+    address.read,
+  );
 
   const inType = useMemo(
     () => (type ? videos.filter((v) => v.products?.some((id) => categories[id] === type)) : videos),
@@ -58,6 +71,7 @@ export default function VideoWall({
 
   return (
     <div>
+      {address.sync}
       <CategoryFilter
         value={type}
         onChange={(v) => {
@@ -112,15 +126,21 @@ export default function VideoWall({
                 key={video.url}
                 type="button"
                 onClick={() => setOpen(i)}
+                // The player's code, if it hasn't arrived yet
+                onPointerDown={preloadVideoPlayer}
+                onTouchStart={preloadVideoPlayer}
+                onFocus={preloadVideoPlayer}
                 aria-label={`Play ${VIDEO_KIND_LABEL[video.kind].toLowerCase()} video: ${name}`}
                 className="group relative block aspect-[9/16] w-full overflow-hidden rounded-2xl bg-white/[0.04] text-left font-sans ring-1 ring-white/10"
               >
+                {/* Video covers come in one size (360px): no srcset */}
                 <FadeImage
                   src={video.thumb}
                   alt=""
                   fill
-                  sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-                  priority={i < 4}
+                  // The first row loads first, once the list on screen is the one the address asks for
+                  priority={address.settled && i < 4}
+                  fetchPriority={address.settled && i < 2 ? 'high' : undefined}
                   className="object-cover group-hover:scale-[1.03]"
                 />
                 <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.3)_0%,rgba(0,0,0,0)_22%,rgba(0,0,0,0)_55%,rgba(0,0,0,0.85)_100%)]" />

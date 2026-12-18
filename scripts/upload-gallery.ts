@@ -7,7 +7,8 @@
 //                            with every photo of the product numbered 1, 2, 3... ; 2 is its cover)
 //   2 ... -> Real Pictures
 //   3 ... -> Reviews
-// Each photo is resized to a full-size image (max 1600px) and a thumbnail (600px wide), both WebP.
+// Each photo is resized to a full-size image (max 1600px), a thumbnail (600px wide) and a small copy of the
+// thumbnail for the grids on phones (<hash>-s.webp, 320px wide), all WebP.
 // Files are named by their content, so running it again only uploads new photos. Newest photos come first.
 //
 // Each pre-order product folder becomes a gallery product. scripts/gallery-links.json has three parts:
@@ -52,7 +53,11 @@ const LINKS_FILE = path.join('scripts', 'gallery-links.json');
 
 // "2026-07 Quilted chain shoulder bag" -> "2026-07-quilted-chain-shoulder-bag"
 const productId = (folder: string) =>
-  folder.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  folder
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
 const nameOf = (folder: string) => folder.replace(/^\d{4}-\d{2}\s+/, '');
 const monthOf = (folder: string) => folder.match(/^\d{4}-\d{2}/)?.[0] ?? '';
 
@@ -166,17 +171,27 @@ async function processImage(section: Section, file: string): Promise<GalleryImag
   const hash = createHash('sha1').update(original).digest('hex').slice(0, 16);
   const fullKey = `gallery/${section}/${hash}.webp`;
   const thumbKey = `gallery/${section}/${hash}-thumb.webp`;
+  // The site finds it by replacing the thumb's trailing -thumb.webp with -s.webp
+  const smallKey = `gallery/${section}/${hash}-s.webp`;
   const url = `${publicBase}/${fullKey}`;
   const size = known.get(url);
   if (size) return { url, thumb: `${publicBase}/${thumbKey}`, ...size };
 
   const image = sharp(original, { failOn: 'none' }).rotate(); // apply phone camera rotation
-  const full = await image.clone().resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer({ resolveWithObject: true });
+  const full = await image
+    .clone()
+    .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 80 })
+    .toBuffer({ resolveWithObject: true });
 
   if (!(await exists(fullKey))) await put(fullKey, full.data);
   if (!(await exists(thumbKey))) {
     const thumb = await image.clone().resize({ width: 600, withoutEnlargement: true }).webp({ quality: 75 }).toBuffer();
     await put(thumbKey, thumb);
+  }
+  if (!(await exists(smallKey))) {
+    const small = await image.clone().resize({ width: 320, withoutEnlargement: true }).webp({ quality: 70 }).toBuffer();
+    await put(smallKey, small);
   }
 
   return {
@@ -212,9 +227,7 @@ async function main() {
     if (!section) continue;
     const sectionDir = path.join(root, entry.name);
 
-    const files = (await listImages(sectionDir))
-      .filter((file) => !hidden.has(rel(file)))
-      .sort(photoOrder(sectionDir));
+    const files = (await listImages(sectionDir)).filter((file) => !hidden.has(rel(file))).sort(photoOrder(sectionDir));
     console.log(`${entry.name} -> ${section}: ${files.length} photos`);
 
     const images: GalleryImage[] = new Array(files.length);
