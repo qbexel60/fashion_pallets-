@@ -70,11 +70,18 @@ export default function Lightbox({
     return () => window.removeEventListener('keydown', onKey);
   }, [index, count, onIndex, onClose]);
 
+  // No page scrolling behind the viewer. A sideways swipe here moves to another photo, so the browser must not also
+  // take it as its own swipe back (Chrome on touch screens), which would close the viewer (useBackToClose).
+  // Pinch-zoom still works.
   useEffect(() => {
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const { body, documentElement: html } = document;
+    const overflow = body.style.overflow;
+    const overscroll = html.style.overscrollBehaviorX;
+    body.style.overflow = 'hidden';
+    html.style.overscrollBehaviorX = 'none';
     return () => {
-      document.body.style.overflow = overflow;
+      body.style.overflow = overflow;
+      html.style.overscrollBehaviorX = overscroll;
     };
   }, []);
 

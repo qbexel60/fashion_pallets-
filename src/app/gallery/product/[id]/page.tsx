@@ -83,7 +83,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     <main className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
       <Link
         href="/gallery/preOrdered"
-        className="mt-6 inline-flex items-center gap-2 rounded-full py-2 pr-3 font-sans text-sm text-white/60 transition hover:text-white"
+        className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full py-2 pr-3 font-sans text-sm text-white/60 transition hover:text-white sm:min-h-0"
       >
         <ArrowLeft className="h-4 w-4" />
         All products

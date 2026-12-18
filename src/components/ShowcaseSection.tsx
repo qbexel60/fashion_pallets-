@@ -21,7 +21,7 @@ export default function ShowcaseSection({
     <div className="mb-10">
       <h3 className="text-xl border-[#B947C7] border-2 py-2 px-4 inline-flex items-center gap-2 font-medium rounded-full mb-5">
         <span>{title}</span>
-        <IoIosArrowDown className='pt-[1px]' />
+        <IoIosArrowDown className="pt-[1px]" />
       </h3>
       <p className="text-[19px]">{description}</p>
       <div className="grid grid-cols-3 gap-4 mt-5">
@@ -29,11 +29,13 @@ export default function ShowcaseSection({
           <RenderImage key={index} image={image} section={section} />
         ))}
       </div>
-      <Link href={`/gallery/${section}`}>
-        <button className="mt-5 text-[#ffffff] bg-[#B947C7] border-2 py-2 px-4 inline-flex items-center gap-2 font-medium rounded-full">
-          <span>See More</span>
-          <FaArrowRight />
-        </button>
+      {/* The link itself looks like a button: a <button> inside it would be a second Tab stop, and invalid HTML */}
+      <Link
+        href={`/gallery/${section}`}
+        className="mt-5 text-[#ffffff] bg-[#B947C7] border-2 py-2 px-4 inline-flex items-center gap-2 font-medium rounded-full"
+      >
+        <span>See More</span>
+        <FaArrowRight />
       </Link>
     </div>
   );
@@ -69,13 +71,7 @@ function thumbnailSources(image: GalleryPhoto, boxAspect: number) {
   };
 }
 
-function RenderImage({
-  image,
-  section,
-}: {
-  image: GalleryPhoto;
-  section: string;
-}) {
+function RenderImage({ image, section }: { image: GalleryPhoto; section: string }) {
   const aspectRatio = section === 'reviews' ? 'aspect-[9/16]' : 'aspect-[1/1]';
   const { srcSet, sizes } = thumbnailSources(image, section === 'reviews' ? 9 / 16 : 1);
   return (

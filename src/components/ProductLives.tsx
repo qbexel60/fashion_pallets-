@@ -29,7 +29,7 @@ export default function ProductLives() {
           <p className="font-sans text-sm text-white/55">{lives.length} lives, newest first</p>
           <Link
             href={ALL_LIVES}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-2 font-sans text-sm font-medium text-white ring-1 ring-white/20 transition hover:bg-white hover:text-black"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 py-2 font-sans text-sm font-medium text-white ring-1 ring-white/20 transition hover:bg-white hover:text-black sm:min-h-0"
           >
             See all
             <ArrowRight className="h-4 w-4" />

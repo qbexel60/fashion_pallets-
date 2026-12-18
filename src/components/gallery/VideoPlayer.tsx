@@ -737,36 +737,44 @@ function LiveLayout({
                 </GlassButton>
               </div>
               <div
-                className="absolute inset-x-0 bottom-0 bg-gradient-to-b from-transparent to-black/75 px-4 pb-3 pt-10"
+                className="absolute inset-x-0 bottom-0 bg-gradient-to-b from-transparent to-black/75 px-4 pb-1.5 pt-10"
                 onClick={(e) => e.stopPropagation()}
               >
                 <SeekBar key={video.url} time={time} length={length} onSeek={onSeek} onDrag={onDrag} />
-                <div className="mt-2.5 flex items-center gap-2 text-xs tabular-nums">
+                {/* Each button is 44 px for a thumb, with the small pill or circle it always had inside; the space
+                    around them is trimmed to match, so the times and icons stay where they were */}
+                <div className="mt-2 flex items-center gap-2 text-xs tabular-nums">
                   <span>{formatDuration(time)}</span>
                   <span className="text-white/55">/ {formatDuration(length)}</span>
                   <button
                     type="button"
                     onClick={onSpeed}
                     aria-label={`Speed ${speed}×`}
-                    className="ml-auto h-7 rounded-full bg-white/[0.14] px-2.5 text-xs font-bold transition hover:bg-white/25"
+                    className="group ml-auto grid h-11 min-w-11 place-items-center rounded-full"
                   >
-                    {speed}×
+                    <span className="flex h-7 items-center rounded-full bg-white/[0.14] px-2.5 font-bold transition group-hover:bg-white/25">
+                      {speed}×
+                    </span>
                   </button>
                   <button
                     type="button"
                     onClick={onMute}
                     aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
-                    className="grid h-8 w-8 place-items-center rounded-full transition hover:bg-white/10"
+                    className="group -ml-2 grid h-11 w-11 place-items-center rounded-full"
                   >
-                    {muted ? <VolumeX className="h-[17px] w-[17px]" /> : <Volume2 className="h-[17px] w-[17px]" />}
+                    <span className="grid h-8 w-8 place-items-center rounded-full transition group-hover:bg-white/10">
+                      {muted ? <VolumeX className="h-[17px] w-[17px]" /> : <Volume2 className="h-[17px] w-[17px]" />}
+                    </span>
                   </button>
                   <button
                     type="button"
                     onClick={onFullscreen}
                     aria-label="Full screen"
-                    className="grid h-8 w-8 place-items-center rounded-full transition hover:bg-white/10"
+                    className="group -ml-2 -mr-1.5 grid h-11 w-11 place-items-center rounded-full"
                   >
-                    <Maximize className="h-4 w-4" />
+                    <span className="grid h-8 w-8 place-items-center rounded-full transition group-hover:bg-white/10">
+                      <Maximize className="h-4 w-4" />
+                    </span>
                   </button>
                 </div>
               </div>

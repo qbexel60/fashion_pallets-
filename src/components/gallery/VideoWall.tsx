@@ -95,7 +95,8 @@ export default function VideoWall({
                 aria-pressed={active}
                 onClick={() => choose(k)}
                 className={cn(
-                  'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition',
+                  // 44 px tall on phones, for a thumb
+                  'inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition sm:h-9',
                   active
                     ? 'bg-white text-black'
                     : 'bg-white/[0.06] text-white/80 ring-1 ring-white/10 hover:bg-white/[0.1] hover:text-white',
