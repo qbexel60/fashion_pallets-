@@ -1,6 +1,10 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from 'next';
 
-// Host of the Cloudflare R2 public URL (e.g. a custom image domain), if set
+// The shop's Cloudflare R2 bucket. R2_PUBLIC_URL may point at it (r2.dev or a custom image domain); builds without
+// it, such as Vercel previews, use the bucket's public r2.dev address, which every gallery URL already contains.
+// Only these hosts may go through the image optimizer, so other buckets can't use up the site's image quota.
+const SHOP_BUCKET_HOST = 'pub-eb71238d18534cf6afe3735eac0beddc.r2.dev';
+
 const r2Host = (() => {
   try {
     return process.env.R2_PUBLIC_URL ? new URL(process.env.R2_PUBLIC_URL).hostname : null;
@@ -9,16 +13,13 @@ const r2Host = (() => {
   }
 })();
 
+const imageHosts = [...new Set([r2Host, SHOP_BUCKET_HOST].filter((host): host is string => Boolean(host)))];
+
 const nextConfig: NextConfig = {
-  /* config options here */
   images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '*.r2.dev',
-      },
-      ...(r2Host ? [{ protocol: 'https' as const, hostname: r2Host }] : []),
-    ],
+    remotePatterns: imageHosts.map((hostname) => ({ protocol: 'https' as const, hostname })),
+    // Only the default quality, so the optimizer can't be asked for many variants of one image.
+    qualities: [75],
   },
 };
 

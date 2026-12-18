@@ -1,33 +1,33 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { verifyAdminCredentials } from '@/lib/auth';
-import { cookies } from 'next/headers';
+import { failedAttemptDelay, startAdminSession, verifyAdminCredentials } from '@/lib/auth';
 
 export async function POST(request: NextRequest) {
+  let body: unknown;
   try {
-    const { name, password } = await request.json();
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
+  }
 
-    if (!name || !password) {
-      return NextResponse.json({ error: 'Name and password are required' }, { status: 400 });
-    }
+  const { name, password } = (body ?? {}) as { name?: unknown; password?: unknown };
+  if (typeof name !== 'string' || typeof password !== 'string' || !name.trim() || !password) {
+    return NextResponse.json({ error: 'Name and password are required' }, { status: 400 });
+  }
+  if (name.length > 200 || password.length > 200) {
+    return NextResponse.json({ error: 'Wrong username or password' }, { status: 401 });
+  }
 
-    const user = await verifyAdminCredentials(name, password);
-
+  try {
+    const user = await verifyAdminCredentials(name.trim(), password);
     if (!user) {
-      return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
+      await failedAttemptDelay();
+      return NextResponse.json({ error: 'Wrong username or password' }, { status: 401 });
     }
 
-    // Set session cookie
-    const cookieStore = await cookies();
-    cookieStore.set('admin_session', 'authenticated', {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 355, // 355 days
-    });
-
+    await startAdminSession(user);
     return NextResponse.json({ success: true, user: { id: user.id, name: user.name } });
   } catch (error) {
     console.error('Login error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return NextResponse.json({ error: 'Could not log in right now. Please try again.' }, { status: 500 });
   }
 }

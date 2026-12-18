@@ -11,10 +11,10 @@ let client: S3Client | null = null;
 export function isR2Configured() {
   return Boolean(
     process.env.R2_ACCOUNT_ID &&
-      process.env.R2_ACCESS_KEY_ID &&
-      process.env.R2_SECRET_ACCESS_KEY &&
-      process.env.R2_BUCKET_NAME &&
-      process.env.R2_PUBLIC_URL,
+    process.env.R2_ACCESS_KEY_ID &&
+    process.env.R2_SECRET_ACCESS_KEY &&
+    process.env.R2_BUCKET_NAME &&
+    process.env.R2_PUBLIC_URL,
   );
 }
 
@@ -73,9 +73,24 @@ export function r2KeyFromUrl(url: unknown): string | null {
   return key && !key.includes('..') ? key : null;
 }
 
-/** Deletes the given images from R2. URLs that are not in our bucket are ignored. Never throws. */
+// Folders the app itself uploads to. Only files in these can ever be deleted by the app, so the gallery's
+// photos and videos (which products may also show) are never removed by editing or deleting a product.
+// test/ is used by scripts/test-r2.ts.
+const DELETABLE_FOLDERS = ['products/', 'test/'];
+
+/** True for keys the app may delete: its own uploads, never gallery files. */
+export function isDeletableKey(key: string) {
+  return DELETABLE_FOLDERS.some((folder) => key.startsWith(folder));
+}
+
+/**
+ * Deletes the given images from R2. URLs that are not in our bucket, and files outside the app's own upload
+ * folders, are ignored. Never throws.
+ */
 export async function deleteImagesFromR2(urls: unknown[]) {
-  const keys = [...new Set(urls.map(r2KeyFromUrl).filter((k): k is string => Boolean(k)))];
+  const keys = [
+    ...new Set(urls.map(r2KeyFromUrl).filter((k): k is string => Boolean(k) && isDeletableKey(k as string))),
+  ];
   if (keys.length === 0) return 0;
   try {
     await getClient().send(
