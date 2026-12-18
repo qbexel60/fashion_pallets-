@@ -33,8 +33,9 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: { params: Promise<{ section: string }> }): Promise<Metadata> {
   const { section } = await params;
-  const title = TITLES[section as GallerySection];
-  return title ? { title: `${title} · Gallery · Fashion Palette BD` } : {};
+  // Unknown sections show the 404 page: notFound() here too keeps not-found.tsx's title once the page loads
+  if (!SECTIONS.includes(section as GallerySection)) notFound();
+  return { title: `${TITLES[section as GallerySection]} · Gallery · Fashion Palette BD` };
 }
 
 export default async function Page({ params }: { params: Promise<{ section: string }> }) {

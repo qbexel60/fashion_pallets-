@@ -21,7 +21,12 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
   const detail = productDetail(id);
-  if (!detail) return {};
+  if (!detail) {
+    // Unknown ids show the 404 page. notFound() here too puts not-found.tsx's title in the page's data, not just its
+    // HTML, so the tab keeps it once the page loads. Old ids of merged products redirect instead (see Page).
+    if (currentProductId(id) === id) notFound();
+    return {};
+  }
   const { product, real, reviews, videos } = detail;
   const counts = [
     plural(real.length, 'real picture'),
