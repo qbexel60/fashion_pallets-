@@ -1,10 +1,9 @@
 import React from 'react';
-import Image from 'next/image';
-import Link from 'next/link';
 import { Facebook, Instagram } from 'lucide-react';
 import { IoLogoWhatsapp } from 'react-icons/io';
 import socialLinks from '@/constants/socialLinks';
 import CurrentYear from './CurrentYear';
+import LayoutLogo from './LayoutLogo';
 
 // 40x44px tap area around the 24px icons; the icons stay where they were
 const iconLink = 'inline-flex h-11 w-10 items-center justify-center rounded-full hover:text-gray-300 transition-colors';
@@ -17,15 +16,7 @@ export default function Footer() {
       <div className="container mx-auto px-4">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
           <div className="flex flex-col items-start">
-            <Link href="/">
-              <Image
-                src="/logo/fashionpallet.webp"
-                className="cursor-pointer w-[100px] h-[50px] mb-4"
-                alt="Fashion Palette BD"
-                width={100}
-                height={50}
-              />
-            </Link>
+            <LayoutLogo className="cursor-pointer w-[100px] h-[50px] mb-4" />
             <p className="text-sm text-gray-400 mt-2">Buy Now or Never</p>
           </div>
 

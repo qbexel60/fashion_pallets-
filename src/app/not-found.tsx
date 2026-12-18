@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+// Not next/link: this page's content is part of every page's payload, see LayoutLink
+import LayoutLink from '@/components/LayoutLink';
 import StatusScreen, { primaryAction, secondaryAction, textAction } from '@/components/StatusScreen';
 
 export const metadata: Metadata = {
@@ -13,15 +14,15 @@ export default function NotFound() {
       title="Page not found"
       text="This page doesn't exist or has moved. Our products and gallery are still here."
     >
-      <Link href="/products/list" className={primaryAction}>
+      <LayoutLink href="/products/list" className={primaryAction}>
         Shop products
-      </Link>
-      <Link href="/gallery/preOrdered" className={secondaryAction}>
+      </LayoutLink>
+      <LayoutLink href="/gallery/preOrdered" className={secondaryAction}>
         See the gallery
-      </Link>
-      <Link href="/" className={textAction}>
+      </LayoutLink>
+      <LayoutLink href="/" className={textAction}>
         Go home
-      </Link>
+      </LayoutLink>
     </StatusScreen>
   );
 }
