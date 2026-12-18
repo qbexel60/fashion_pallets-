@@ -8,14 +8,9 @@ import {
   GALLERY_KINDS,
   categoryCovers,
   galleryCounts,
-  galleryPhotos,
-  galleryVideos,
-  productCategories,
-  productCovers,
-  productNames,
-  productSearchNames,
-  productSold,
-  productSummaries,
+  photoWallData,
+  productGridData,
+  videoWallData,
 } from '@/lib/gallery';
 import type { GallerySection } from '@/lib/gallery-shared';
 
@@ -43,29 +38,17 @@ export default async function Page({ params }: { params: Promise<{ section: stri
   if (!SECTIONS.includes(section as GallerySection)) notFound();
   const kind = section as GallerySection;
 
+  // Each list goes to the browser whole (for the type buttons, search, sorting and "Show more"), packed: see
+  // gallery-compact.ts
   return (
     <main className="mx-auto max-w-7xl px-4 pb-24 sm:px-6">
       <GalleryHeader active={kind} counts={galleryCounts()} />
       {kind === 'videos' ? (
-        <VideoWall
-          videos={galleryVideos()}
-          names={productNames()}
-          productCovers={productCovers()}
-          categories={productCategories()}
-          covers={categoryCovers()}
-        />
+        <VideoWall data={videoWallData()} covers={categoryCovers()} />
       ) : kind === 'preOrdered' ? (
-        <ProductGrid products={productSummaries()} covers={categoryCovers()} />
+        <ProductGrid data={productGridData()} covers={categoryCovers()} />
       ) : (
-        <PhotoWall
-          kind={kind}
-          photos={galleryPhotos(kind)}
-          names={productNames()}
-          searchNames={productSearchNames()}
-          sold={productSold()}
-          categories={productCategories()}
-          covers={categoryCovers()}
-        />
+        <PhotoWall kind={kind} data={photoWallData(kind)} covers={categoryCovers()} />
       )}
     </main>
   );

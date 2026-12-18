@@ -9,6 +9,7 @@ import SearchField from './SearchField';
 import SortSelect, { useSortOrder } from './SortSelect';
 import { useListMemory } from './useListMemory';
 import { useAddress } from './useUrlParam';
+import { unpackPhotoWall } from '@/lib/gallery-compact';
 import {
   CATEGORY_LABEL,
   KIND_LABEL,
@@ -31,26 +32,19 @@ const PHOTO_SIZES =
 /** A masonry wall of real pictures or reviews, each labelled with its product. */
 export default function PhotoWall({
   kind,
-  photos,
-  names,
-  searchNames,
-  sold,
-  categories,
+  data,
   covers,
 }: {
   kind: GalleryKind;
-  photos: GalleryPhoto[];
-  /** Product id -> name, for captions */
-  names: Record<string, string>;
-  /** Product id -> every name it was pre-ordered under, lowercased, for search */
-  searchNames: Record<string, string>;
-  /** Product id -> how well it sold, for sorting */
-  sold: Record<string, number>;
-  /** Product id -> its type, for the type buttons */
-  categories: Record<string, GalleryCategory>;
+  /**
+   * The photos and what the wall shows of their products, packed (photoWallData in gallery.ts): product id -> name
+   * for captions, every name it was pre-ordered under (for search), how well it sold (for sorting) and its type
+   */
+  data: string;
   /** Type -> photo shown in its button */
   covers: Record<GalleryCategory, string>;
 }) {
+  const { photos, names, searchNames, sold, categories } = useMemo(() => unpackPhotoWall(data, kind), [data, kind]);
   const address = useAddress();
   const [query, setQuery] = useState('');
   const [type, setType] = useCategory(address);

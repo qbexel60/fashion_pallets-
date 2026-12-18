@@ -7,6 +7,7 @@ import VideoPlayer, { preloadVideoPlayer, usePreloadVideoPlayer } from './LazyVi
 import { DurationBadge, KindBadge } from './VideoBadges';
 import { useListMemory } from './useListMemory';
 import { useAddress, useUrlParam } from './useUrlParam';
+import { unpackVideos } from '@/lib/gallery-compact';
 import {
   CATEGORY_LABEL,
   VIDEO_KINDS,
@@ -14,7 +15,6 @@ import {
   formatDate,
   videoName,
   type GalleryCategory,
-  type GalleryVideo,
   type VideoKind,
 } from '@/lib/gallery-shared';
 import { cn } from '@/lib/utils';
@@ -25,22 +25,18 @@ const FILTER_LABEL: Record<VideoKind, string> = { ...VIDEO_KIND_LABEL, review: '
 
 /** Every video, newest first, with the type buttons and All / Pre-order / Real / Reviews / Live. */
 export default function VideoWall({
-  videos,
-  names,
-  productCovers,
-  categories,
+  data,
   covers,
 }: {
-  videos: GalleryVideo[];
-  /** Product id -> name */
-  names: Record<string, string>;
-  /** Product id -> its cover's small image */
-  productCovers: Record<string, string>;
-  /** Product id -> its type, for the type buttons */
-  categories: Record<string, GalleryCategory>;
+  /**
+   * The videos and what the wall shows of their products, packed (videoWallData in gallery.ts): product id -> name,
+   * its cover's small image and its type, for the type buttons
+   */
+  data: string;
   /** Type -> photo shown in its button */
   covers: Record<GalleryCategory, string>;
 }) {
+  const { videos, names, productCovers, categories } = useMemo(() => unpackVideos(data), [data]);
   const address = useAddress();
   const [type, setType] = useCategory(address);
   const [kind, setKind] = useUrlParam(address, 'kind', VIDEO_KINDS);
