@@ -13,30 +13,36 @@ type Tab = 'pre-order' | 'stock';
 type Props = {
   preOrderProducts: ShopProduct[];
   stockProducts: ShopProduct[];
+  /** The tab in the page's HTML: Stock on the page served for ?tab=stock, else Pre-Order. */
+  initialTab?: Tab;
 };
 
-/** The tab asked for in the address (?tab=stock); anything else means Pre-Order. */
-function tabInAddress(): Tab {
-  return new URLSearchParams(window.location.search).get('tab') === 'stock' ? 'stock' : 'pre-order';
+/** The tab asked for in the address (?tab=stock; any other tab means Pre-Order), or `fallback` when it names none. */
+function tabInAddress(fallback: Tab): Tab {
+  const tab = new URLSearchParams(window.location.search).get('tab');
+  if (tab === null) return fallback;
+  return tab === 'stock' ? 'stock' : 'pre-order';
 }
 
-export default function ProductsList({ preOrderProducts, stockProducts }: Props) {
-  const [activeTab, setActiveTab] = useState<Tab>('pre-order');
+export default function ProductsList({ preOrderProducts, stockProducts, initialTab = 'pre-order' }: Props) {
+  const [activeTab, setActiveTab] = useState<Tab>(initialTab);
   const [open, setOpen] = useState<{ product: ShopProduct; showOptions: boolean } | null>(null);
   // The card whose Add to Cart was just tapped; its button reads "Added ✓" for 2 seconds.
   const [justAdded, setJustAdded] = useState<{ id: string; tap: number } | null>(null);
   const { items, addToCart, syncProducts } = useCart();
 
-  // The page is static (the same HTML for every ?tab), so the tab in the address is read here, in the
-  // browser. A layout effect runs before paint, so after a client-side navigation (e.g. the home page's
-  // Stock button) the right tab shows straight away. It is read again on Back/Forward and when the page
-  // gets new data, but only a change of the address's tab overrides a tab the customer picked.
+  // The page is static: /products/list has the Pre-Order tab in its HTML, and ?tab=stock is served by a
+  // copy with the Stock tab (initialTab). The tab in the address is also read here, in the browser, in
+  // case a page arrives for an address with another tab. A layout effect runs before paint, so after a
+  // client-side navigation (e.g. the home page's Stock button) the right tab shows straight away. It is
+  // read again on Back/Forward and when the page gets new data, but only a change of the address's tab
+  // overrides a tab the customer picked.
   const addressTab = useRef<Tab | null>(null);
   useLayoutEffect(() => {
     const path = window.location.pathname;
     const sync = () => {
       if (window.location.pathname !== path) return; // Back is leaving this page
-      const tab = tabInAddress();
+      const tab = tabInAddress(initialTab);
       if (tab === addressTab.current) return;
       addressTab.current = tab;
       setActiveTab(tab);
@@ -44,7 +50,7 @@ export default function ProductsList({ preOrderProducts, stockProducts }: Props)
     sync();
     window.addEventListener('popstate', sync);
     return () => window.removeEventListener('popstate', sync);
-  }, [preOrderProducts, stockProducts]);
+  }, [preOrderProducts, stockProducts, initialTab]);
 
   // Bring a saved cart up to date: current names, prices and stock; hidden or sold-out products leave it.
   useEffect(() => {
@@ -166,12 +172,15 @@ export default function ProductsList({ preOrderProducts, stockProducts }: Props)
                     className="block w-full text-left"
                   >
                     <div className="relative w-full h-32 sm:h-40 md:h-48 mb-2 sm:mb-3 md:mb-4 rounded-lg overflow-hidden">
+                      {/* sizes: the photo's width in the grid (container, columns, gaps and card padding). The first
+                          four photos (the first screen) load at once, the top two on phones before the rest. */}
                       <Image
                         src={imageOrPlaceholder(product.imglink)}
                         alt={product.name}
                         fill
-                        sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
+                        sizes="(min-width: 1536px) 324px, (min-width: 1280px) 260px, (min-width: 768px) 196px, (min-width: 640px) 270px, calc(50vw - 40px)"
                         priority={index < 4}
+                        fetchPriority={index < 2 ? 'high' : undefined}
                         className="object-cover group-hover:scale-110 transition-transform duration-300"
                       />
                     </div>

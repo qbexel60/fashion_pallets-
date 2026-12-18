@@ -1,18 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
 import prisma from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth';
 import { withoutRemovedImages } from '@/lib/placeholder';
 import { parseProductInput } from '@/lib/product-input';
-
-function refreshShopPages() {
-  try {
-    revalidatePath('/products/list');
-    revalidatePath('/products');
-  } catch {
-    // In dev, revalidatePath can be a no-op; ignore errors
-  }
-}
+import { refreshShopPages } from '@/lib/products';
 
 // GET - List all products
 export async function GET() {

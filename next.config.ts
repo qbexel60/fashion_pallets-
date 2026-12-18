@@ -1,25 +1,29 @@
 import type { NextConfig } from 'next';
+import { imageHosts } from './src/lib/placeholder';
 
-// The shop's Cloudflare R2 bucket. R2_PUBLIC_URL may point at it (r2.dev or a custom image domain); builds without
-// it, such as Vercel previews, use the bucket's public r2.dev address, which every gallery URL already contains.
-// Only these hosts may go through the image optimizer, so other buckets can't use up the site's image quota.
-const SHOP_BUCKET_HOST = 'pub-eb71238d18534cf6afe3735eac0beddc.r2.dev';
-
-const r2Host = (() => {
-  try {
-    return process.env.R2_PUBLIC_URL ? new URL(process.env.R2_PUBLIC_URL).hostname : null;
-  } catch {
-    return null;
-  }
-})();
-
-const imageHosts = [...new Set([r2Host, SHOP_BUCKET_HOST].filter((host): host is string => Boolean(host)))];
-
+// experimental.inlineCss was measured (Lighthouse mobile, / and /products/list) and left off: the page HTML grew
+// from about 13 KB to 52 KB (gzip; the stylesheet was in it three times) and first paint came later, not sooner.
 const nextConfig: NextConfig = {
   images: {
-    remotePatterns: imageHosts.map((hostname) => ({ protocol: 'https' as const, hostname })),
+    // Only the shop's R2 bucket (and the host of R2_PUBLIC_URL) may go through the image optimizer, so other
+    // buckets can't use up the site's image quota. The shop checks product photos against the same list.
+    remotePatterns: imageHosts().map((hostname) => ({ protocol: 'https' as const, hostname })),
     // Only the default quality, so the optimizer can't be asked for many variants of one image.
     qualities: [75],
+    // Optimized copies are kept for 31 days: R2 files never change (new photos get new names).
+    minimumCacheTTL: 2678400,
+  },
+  async rewrites() {
+    return {
+      beforeFiles: [
+        // /products/list?tab=stock is the static Stock page; the address in the browser stays the same.
+        {
+          source: '/products/list',
+          has: [{ type: 'query', key: 'tab', value: 'stock' }],
+          destination: '/products/list/stock',
+        },
+      ],
+    };
   },
 };
 

@@ -1,24 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
 import { Prisma } from '@prisma/client';
 import prisma from '@/lib/prisma';
 import { requireAdmin } from '@/lib/auth';
 import { deleteImagesFromR2, productImageUrls } from '@/lib/r2';
 import { withoutRemovedImages } from '@/lib/placeholder';
 import { isProductId, parseProductInput } from '@/lib/product-input';
+import { refreshShopPages } from '@/lib/products';
 
 type Params = { params: Promise<{ id: string }> };
 
 const NOT_FOUND = { error: 'Product not found' };
-
-function refreshShopPages() {
-  try {
-    revalidatePath('/products/list');
-    revalidatePath('/products');
-  } catch {
-    // In dev, revalidatePath can be a no-op; ignore errors
-  }
-}
 
 function isNotFound(error: unknown) {
   return error instanceof Prisma.PrismaClientKnownRequestError && (error.code === 'P2025' || error.code === 'P2023');

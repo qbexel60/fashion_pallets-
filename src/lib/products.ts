@@ -1,13 +1,22 @@
+import { revalidatePath } from 'next/cache';
 import prisma from './prisma';
-import { isShownImageUrl } from './placeholder';
+import { imageHosts, isShownImageUrl } from './placeholder';
 import type { ShopProduct } from '@/components/products/shop';
 
-/** Host of R2_PUBLIC_URL, which next.config.ts also lets next/image load from. */
-function r2PublicHost(): string | null {
-  try {
-    return process.env.R2_PUBLIC_URL ? new URL(process.env.R2_PUBLIC_URL).hostname : null;
-  } catch {
-    return null;
+/**
+ * The static shop pages (ISR) that show products: the Pre-Order tab, and the Stock tab that next.config.ts
+ * serves for /products/list?tab=stock.
+ */
+export const SHOP_PAGES = ['/products/list', '/products/list/stock'];
+
+/** Rebuilds every shop page on its next visit. The admin API calls it after each product change. */
+export function refreshShopPages() {
+  for (const page of SHOP_PAGES) {
+    try {
+      revalidatePath(page);
+    } catch {
+      // In dev, revalidatePath can be a no-op; ignore errors
+    }
   }
 }
 
@@ -40,7 +49,7 @@ export async function getProducts(): Promise<ShopProduct[]> {
   const products = await prisma.product.findMany({
     orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
   });
-  const r2Host = r2PublicHost();
+  const hosts = imageHosts();
 
   return products
     .filter((product) => product.active !== false)
@@ -49,7 +58,7 @@ export async function getProducts(): Promise<ShopProduct[]> {
       const photos = [
         ...new Set(
           [product.imglink, ...more]
-            .filter((url): url is string => isShownImageUrl(url, r2Host))
+            .filter((url): url is string => isShownImageUrl(url, hosts))
             .map((url) => url.trim()),
         ),
       ];
