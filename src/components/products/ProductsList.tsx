@@ -17,11 +17,16 @@ type Props = {
   initialTab?: Tab;
 };
 
-/** The tab asked for in the address (?tab=stock; any other tab means Pre-Order), or `fallback` when it names none. */
+/**
+ * The tab asked for in the address (?tab=stock; any other tab means Pre-Order), or `fallback` when it names none.
+ * Read the way Vercel matches the rewrite in next.config.ts, so it agrees with the page the server sent and the tab
+ * never switches after the page shows: in any case (?tab=Stock gets the Stock page too), and the last ?tab= if
+ * there are several.
+ */
 function tabInAddress(fallback: Tab): Tab {
-  const tab = new URLSearchParams(window.location.search).get('tab');
-  if (tab === null) return fallback;
-  return tab === 'stock' ? 'stock' : 'pre-order';
+  const tabs = new URLSearchParams(window.location.search).getAll('tab');
+  if (tabs.length === 0) return fallback;
+  return tabs[tabs.length - 1].toLowerCase() === 'stock' ? 'stock' : 'pre-order';
 }
 
 export default function ProductsList({ preOrderProducts, stockProducts, initialTab = 'pre-order' }: Props) {

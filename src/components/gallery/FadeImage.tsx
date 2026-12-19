@@ -33,6 +33,17 @@ type Props = {
 };
 
 /**
+ * After an <img> failed: when it was a copy from its srcset (the 320px one, say), the browser loads the picture in
+ * src instead. False when there was nothing else to try.
+ */
+export function trySrcInstead(img: HTMLImageElement) {
+  if (!img.hasAttribute('srcset') || !img.currentSrc || img.currentSrc === img.src) return false;
+  img.removeAttribute('srcset');
+  img.removeAttribute('sizes');
+  return true;
+}
+
+/**
  * A gallery image: a plain <img>, so it can carry the photo's own small copy in its srcset. It shows as soon as the
  * browser has it, straight from the page's HTML, without waiting for the page's scripts. One still loading once
  * the page is running (further down, after "Show more", on another page of the site) fades in when it has loaded.
@@ -59,12 +70,7 @@ export default function FadeImage({
     if (!img) return;
     const show = () => img.removeAttribute('data-wait');
     const fail = () => {
-      if (img.hasAttribute('srcset') && img.currentSrc && img.currentSrc !== img.src) {
-        // A copy from its srcset failed (the 320px one, say): the browser loads the picture in src instead
-        img.removeAttribute('srcset');
-        img.removeAttribute('sizes');
-        return;
-      }
+      if (trySrcInstead(img)) return;
       show();
       img.style.removeProperty('color');
     };

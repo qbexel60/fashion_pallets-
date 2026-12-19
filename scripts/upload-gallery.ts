@@ -7,9 +7,10 @@
 //                            with every photo of the product numbered 1, 2, 3... ; 2 is its cover)
 //   2 ... -> Real Pictures
 //   3 ... -> Reviews
-// Each photo is resized to a full-size image (max 1600px), a thumbnail (600px wide) and a small copy of the
-// thumbnail for the grids on phones (<hash>-s.webp, 320px wide), all WebP.
-// Files are named by their content, so running it again only uploads new photos. Newest photos come first.
+// Each photo is resized to a full-size image (max 1600px), a thumbnail (600px wide) and two smaller copies of the
+// thumbnail for the grids (<hash>-s.webp, 320px wide, and <hash>-m.webp, 500px wide, for phones), all WebP.
+// Files are named by their content, so running it again only uploads new photos, and any file of an older photo that
+// is not in the bucket (a copy added to the site after that photo was uploaded). Newest photos come first.
 //
 // Each pre-order product folder becomes a gallery product. scripts/gallery-links.json has three parts:
 //   "photos":      which product folder(s) each real picture and review shows,
@@ -24,7 +25,7 @@ import { createHash } from 'crypto';
 import { promises as fs } from 'fs';
 import path from 'path';
 import sharp from 'sharp';
-import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 
 type Section = 'preOrdered' | 'real' | 'reviews';
 type GalleryImage = { url: string; thumb: string; width: number; height: number; date?: string; products?: string[] };
@@ -73,6 +74,11 @@ const s3 = new S3Client({
     accessKeyId: process.env.R2_ACCESS_KEY_ID!,
     secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!,
   },
+  // A connection not made within 10 s fails (and is tried again, as any failed request is) instead of waiting for the
+  // system's own timeout of 20 s or more. So does one that is made but then gets no answer for 60 s (a server or proxy
+  // that holds it), instead of waiting forever. 60 s and not less: the system may take the whole of an upload at once
+  // and send it on slowly, and the connection is quiet meanwhile.
+  requestHandler: { connectionTimeout: 10_000, socketTimeout: 60_000 },
 });
 
 async function listImages(dir: string): Promise<string[]> {
@@ -85,12 +91,54 @@ async function listImages(dir: string): Promise<string[]> {
   return out;
 }
 
+// The files already in the bucket's photo folders, listed once at the start: a run then checks each photo's four
+// files without asking the bucket about each. Undefined if the bucket could not be listed: each file is then asked for.
+let stored: Set<string> | undefined;
+// Set once the bucket gave no answer at all (no connection, say): older photos are then kept as they were without
+// asking about their files, which would take hours over a connection that hangs. New photos are still tried.
+let unreachable: Error | undefined;
+// A request to the bucket that got no answer: the SDK gives every failed request a $metadata, with the HTTP status if
+// there was an answer. Other errors, such as a photo that cannot be decoded, have none.
+const noAnswer = (e: unknown) => {
+  const metadata = (e as { $metadata?: { httpStatusCode?: number } }).$metadata;
+  return !!metadata && !metadata.httpStatusCode;
+};
+
+async function listStored() {
+  const keys = new Set<string>();
+  try {
+    for (const section of Object.values(SECTION_BY_PREFIX)) {
+      let token: string | undefined;
+      do {
+        const page = await s3.send(
+          new ListObjectsV2Command({ Bucket: bucket, Prefix: `gallery/${section}/`, ContinuationToken: token }),
+        );
+        for (const object of page.Contents ?? []) if (object.Key) keys.add(object.Key);
+        token = page.IsTruncated ? page.NextContinuationToken : undefined;
+      } while (token);
+    }
+    stored = keys;
+  } catch (e) {
+    const message = (e as Error).message;
+    if (noAnswer(e)) {
+      unreachable = e as Error;
+      console.log(`Could not reach the bucket (${message}): older photos are kept as they were, without checking them`);
+    } else {
+      console.log(`Could not list the bucket (${message}): asking for each file instead, which is slower`);
+    }
+  }
+}
+
 async function exists(key: string) {
+  if (stored) return stored.has(key);
   try {
     await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
     return true;
-  } catch {
-    return false;
+  } catch (e) {
+    // Only "not found" means it is missing: any other error (no connection, say) stops the photo instead of having
+    // all its files made again
+    if ((e as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode === 404) return false;
+    throw e;
   }
 }
 
@@ -104,6 +152,7 @@ async function put(key: string, body: Buffer) {
       CacheControl: 'public, max-age=31536000, immutable',
     }),
   );
+  stored?.add(key);
 }
 
 function productFolder(sectionDir: string, file: string) {
@@ -151,6 +200,14 @@ const looksSame = (a: string, b: string) => [...a].filter((bit, i) => bit !== b[
 
 // Sizes of photos already uploaded by an earlier run, so they aren't processed again
 const known = new Map<string, { width: number; height: number }>();
+// Photos of an earlier run whose files could not be checked or made this time: they stay in the gallery as they were
+const notChecked: string[] = [];
+// Photos being made, by section and content: a second file with the same bytes shares the first one's work, instead
+// of making and uploading the same files again at the same time
+const inFlight = new Map<string, Promise<GalleryImage>>();
+// The photos folder, and a photo's path in it as messages and scripts/gallery-links.json give it
+let root = '';
+const rel = (file: string) => path.relative(root, file).split(path.sep).join('/');
 
 async function loadKnownSizes() {
   try {
@@ -169,41 +226,61 @@ async function loadKnownSizes() {
 async function processImage(section: Section, file: string): Promise<GalleryImage> {
   const original = await fs.readFile(file);
   const hash = createHash('sha1').update(original).digest('hex').slice(0, 16);
+  const id = `${section}/${hash}`;
+  if (!inFlight.has(id)) inFlight.set(id, makeImage(section, file, original, hash));
+  // A copy of its own: the caller adds the file's date and products
+  return { ...(await inFlight.get(id)!) };
+}
+
+async function makeImage(section: Section, file: string, original: Buffer, hash: string): Promise<GalleryImage> {
   const fullKey = `gallery/${section}/${hash}.webp`;
   const thumbKey = `gallery/${section}/${hash}-thumb.webp`;
-  // The site finds it by replacing the thumb's trailing -thumb.webp with -s.webp
+  // The site finds these by replacing the thumb's trailing -thumb.webp with -s.webp and -m.webp
   const smallKey = `gallery/${section}/${hash}-s.webp`;
+  const mediumKey = `gallery/${section}/${hash}-m.webp`;
   const url = `${publicBase}/${fullKey}`;
-  const size = known.get(url);
-  if (size) return { url, thumb: `${publicBase}/${thumbKey}`, ...size };
+  const thumb = `${publicBase}/${thumbKey}`;
 
+  // Nothing is decoded until a file has to be made
   const image = sharp(original, { failOn: 'none' }).rotate(); // apply phone camera rotation
-  const full = await image
-    .clone()
-    .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
-    .webp({ quality: 80 })
-    .toBuffer({ resolveWithObject: true });
-
-  if (!(await exists(fullKey))) await put(fullKey, full.data);
-  if (!(await exists(thumbKey))) {
-    const thumb = await image.clone().resize({ width: 600, withoutEnlargement: true }).webp({ quality: 75 }).toBuffer();
-    await put(thumbKey, thumb);
-  }
-  if (!(await exists(smallKey))) {
-    const small = await image.clone().resize({ width: 320, withoutEnlargement: true }).webp({ quality: 70 }).toBuffer();
-    await put(smallKey, small);
-  }
-
-  return {
-    url: `${publicBase}/${fullKey}`,
-    thumb: `${publicBase}/${thumbKey}`,
-    width: full.info.width,
-    height: full.info.height,
+  const fullImage = () =>
+    image
+      .clone()
+      .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 80 })
+      .toBuffer({ resolveWithObject: true });
+  const copy = (width: number, quality: number) =>
+    image.clone().resize({ width, withoutEnlargement: true }).webp({ quality }).toBuffer();
+  // Makes each of the photo's files that is not in the bucket
+  const upload = async (full?: Buffer) => {
+    if (!(await exists(fullKey))) await put(fullKey, full ?? (await fullImage()).data);
+    if (!(await exists(thumbKey))) await put(thumbKey, await copy(600, 75));
+    if (!(await exists(smallKey))) await put(smallKey, await copy(320, 70));
+    if (!(await exists(mediumKey))) await put(mediumKey, await copy(500, 70));
   };
+
+  const size = known.get(url);
+  if (size) {
+    // Uploaded by an earlier run: it keeps its size, and only a file of it that is not in the bucket is made, such as
+    // a copy the site started using after that run. The photo stays in the gallery as it was if that fails, and
+    // without trying once the bucket gave no answer.
+    if ([fullKey, thumbKey, smallKey, mediumKey].every((key) => stored?.has(key))) return { url, thumb, ...size };
+    if (unreachable) notChecked.push(`${rel(file)}: ${unreachable.message}`);
+    else {
+      await upload().catch((e: Error) => {
+        if (noAnswer(e)) unreachable ??= e;
+        notChecked.push(`${rel(file)}: ${e.message}`);
+      });
+    }
+    return { url, thumb, ...size };
+  }
+  const full = await fullImage();
+  await upload(full.data);
+  return { url, thumb, width: full.info.width, height: full.info.height };
 }
 
 async function main() {
-  const root = path.resolve(process.argv[2] ?? path.join('..', 'Fashion Palette BD photos'));
+  root = path.resolve(process.argv[2] ?? path.join('..', 'Fashion Palette BD photos'));
   const links: Links = JSON.parse(await fs.readFile(LINKS_FILE, 'utf8').catch(() => '{}'));
   const sameProduct = links.sameProduct ?? {};
   const hidden = new Set(links.hidden ?? []);
@@ -213,9 +290,9 @@ async function main() {
     return folder;
   };
   const mergedIds = new Set(Object.keys(sameProduct).map((folder) => productId(shownUnder(folder))));
-  const rel = (file: string) => path.relative(root, file).split(path.sep).join('/');
 
   await loadKnownSizes();
+  await listStored();
   const result: Record<Section, GalleryImage[]> = { preOrdered: [], real: [], reviews: [] };
   const products = new Map<string, GalleryProduct>();
   const unknownLinks = new Set<string>();
@@ -333,6 +410,14 @@ async function main() {
     }
   }
   if (unknownLinks.size) console.log(`Links to unknown product folders (ignored): ${[...unknownLinks].join(', ')}`);
+  if (notChecked.length) {
+    console.log(
+      `${notChecked.length} older photos kept as they were, but their files could not be checked or made ` +
+        `(run it again later):\n   ` +
+        notChecked.slice(0, 10).join('\n   ') +
+        (notChecked.length > 10 ? `\n   and ${notChecked.length - 10} more` : ''),
+    );
+  }
 
   // Newest first, by the latest month each product was pre-ordered
   const productList = [...products.values()].sort((a, b) => b.month.localeCompare(a.month));

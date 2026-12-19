@@ -21,8 +21,8 @@ export default function GalleryHeader({
     <header className="pb-5 pt-4 sm:pb-10 sm:pt-10">
       <h1 className="text-4xl tracking-tight sm:text-6xl">Gallery</h1>
       <p className="mt-2 max-w-xl font-sans sm:mt-3 text-sm leading-relaxed text-white/55 sm:text-base">
-        Every product we have brought from China, with real pictures after it arrived and what our
-        customers said about it.
+        Every product we have brought from China, with real pictures after it arrived and what our customers said about
+        it.
       </p>
       <dl className="mt-3 flex sm:mt-5 flex-wrap gap-x-6 gap-y-1 font-sans text-sm">
         {[
@@ -47,7 +47,10 @@ export default function GalleryHeader({
             href={`/gallery/${tab.section}`}
             aria-current={tab.section === active ? 'page' : undefined}
             className={cn(
-              'flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 py-2 text-[12.5px] font-medium transition sm:flex-none sm:px-5 sm:text-sm',
+              // At least 44 px tall on phones, for a thumb; from sm up as before. Up to 359 px wide (320 px
+              // phones), less room beside each label, so all four fit inside the pill; up to 307 px (a Galaxy
+              // Fold's cover screen, a phone set to its largest display size), smaller labels too.
+              'flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 py-2 text-[12.5px] font-medium transition max-[359px]:px-1 max-[307px]:px-0.5 max-[307px]:text-[11px] sm:min-h-0 sm:flex-none sm:px-5 sm:text-sm',
               tab.section === active
                 ? 'bg-white text-black shadow-[0_2px_12px_rgba(255,255,255,0.15)]'
                 : 'text-white/65 hover:text-white',

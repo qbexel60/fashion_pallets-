@@ -5,7 +5,8 @@ import FadeImage from './FadeImage';
 import Lightbox, { type LightboxItem } from './Lightbox';
 import Masonry from './Masonry';
 import { useListMemory } from './useListMemory';
-import { KIND_LABEL, photoSrcSet, type GalleryKind, type GalleryPhoto } from '@/lib/gallery-shared';
+import { unpackProductPhotos } from '@/lib/gallery-compact';
+import { KIND_LABEL, croppedSizes, photoSrcSet, type GalleryKind, type GalleryPhoto } from '@/lib/gallery-shared';
 import { cn } from '@/lib/utils';
 
 /** Photos shown per section at first, and added by each "Show more" */
@@ -19,19 +20,25 @@ const SQUARE_SIZES = '(min-width: 1152px) 358px, (min-width: 640px) calc((100vw 
 const WALL_SIZES =
   '(min-width: 1152px) 264px, (min-width: 1024px) calc((100vw - 96px) / 4), (min-width: 640px) calc((100vw - 80px) / 3), calc(50vw - 22px)';
 
+const TITLES: Record<GalleryKind, string> = {
+  preOrdered: 'Pre-order photos',
+  real: 'Real pictures',
+  reviews: 'Customer reviews',
+};
+
 /** A product's pre-order photos, real pictures and reviews, all in one viewer. */
 export default function ProductPhotos({
   name,
-  names,
-  sections,
+  data,
   afterPreOrdered,
 }: {
   name: string;
-  names: Record<string, string>;
-  sections: { kind: GalleryKind; title: string; photos: GalleryPhoto[] }[];
+  /** Its pre-order photos, real pictures and reviews, and the names of their products, packed (productPhotosData) */
+  data: string;
   /** Shown between the pre-order photos and the real pictures (the product's videos) */
   afterPreOrdered?: ReactNode;
 }) {
+  const { names, sections } = useMemo(() => unpackProductPhotos(data), [data]);
   const [open, setOpen] = useState<number | null>(null);
   const [visible, setVisible] = useState<Partial<Record<GalleryKind, number>>>({});
 
@@ -91,7 +98,8 @@ export default function ProductPhotos({
             <FadeImage
               src={photo.thumb}
               srcSet={photoSrcSet(photo)}
-              sizes={square ? SQUARE_SIZES : WALL_SIZES}
+              // A wider photo is drawn wider than its square (croppedSizes); the walls show each photo whole
+              sizes={square ? croppedSizes(SQUARE_SIZES, photo, 1) : WALL_SIZES}
               alt={`${name}: ${KIND_LABEL[section.kind].toLowerCase()}`}
               fill
               priority={start + i < 3}
@@ -104,7 +112,7 @@ export default function ProductPhotos({
           <Fragment key={section.kind}>
             <section>
               <h2 className="mb-5 flex items-baseline gap-3 font-sans text-lg font-semibold text-white">
-                {section.title}
+                {TITLES[section.kind]}
                 <span className="text-sm font-normal text-white/40">{section.photos.length}</span>
               </h2>
               {square ? (

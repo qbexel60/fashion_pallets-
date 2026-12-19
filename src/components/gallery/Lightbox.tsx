@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useBackToClose } from '@/hooks/useBackToClose';
+import { usePageLock } from '@/hooks/usePageLock';
 import { KIND_LABEL, formatDate, productHref, type GalleryKind, type GalleryPhoto } from '@/lib/gallery-shared';
 
 export type LightboxItem = { photo: GalleryPhoto; kind: GalleryKind };
@@ -70,13 +71,9 @@ export default function Lightbox({
     return () => window.removeEventListener('keydown', onKey);
   }, [index, count, onIndex, onClose]);
 
-  useEffect(() => {
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = overflow;
-    };
-  }, []);
+  // No page scrolling behind the viewer. A sideways swipe here moves to another photo, so the browser must not also
+  // take it as its own swipe back (Chrome on touch screens), which would close the viewer (useBackToClose).
+  usePageLock();
 
   // Keyboard focus moves into the viewer (so Enter or Space can't press the photo behind it), and back to the
   // photo that opened it when it closes. The viewer itself takes it: no button shows a focus ring after a tap.

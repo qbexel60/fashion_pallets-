@@ -88,7 +88,16 @@ export default function AnimatedNavbar() {
     closeMenuThen(() => {
       const target = new URL(href, window.location.href);
       if (target.pathname === window.location.pathname && target.search === window.location.search) {
-        // Already on that page: scroll to the section (or the top) instead of loading it again.
+        // Already on that page: scroll to the section (or the top) instead of loading it again. The address still
+        // follows the link (/ for Home, /#contact-form...), so it never keeps an earlier section's #; no new history
+        // entry. A null state: Next's router keeps its own state in the entry and takes the new address.
+        if (target.hash !== window.location.hash) {
+          try {
+            window.history.replaceState(null, '', target.href);
+          } catch {
+            // Safari refuses too many history changes in a short time: the page still scrolls
+          }
+        }
         const section = target.hash ? document.getElementById(decodeURIComponent(target.hash.slice(1))) : null;
         if (section) section.scrollIntoView({ behavior: 'smooth' });
         else window.scrollTo({ top: 0, behavior: 'smooth' });

@@ -18,6 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { useBackToClose } from '@/hooks/useBackToClose';
+import { usePageLock } from '@/hooks/usePageLock';
 import {
   VIDEO_KIND_LABEL,
   formatDate,
@@ -35,6 +36,12 @@ const MAX_BARS = 12;
 const SPEEDS = [1, 1.5, 2];
 /** Hides a part on short screens, like a phone held sideways, so the video keeps the room */
 const HIDE_WHEN_SHORT = '[@media(max-height:500px)]:hidden';
+/**
+ * The live player's Speed, sound and Full screen buttons: an empty ::before around the pill or circle is the rest of
+ * its 44 px target (each button places it). The focus ring is drawn round the pill or circle itself, as Chrome's own
+ * ring would also go round the ::before.
+ */
+const BAR_BUTTON = 'relative before:absolute focus-visible:outline focus-visible:outline-2 focus-visible:outline-white';
 
 /** The browser would not start the video by itself: most often, not with sound before a tap */
 const isBlocked = (error: unknown) => (error as { name?: unknown } | null)?.name === 'NotAllowedError';
@@ -148,14 +155,9 @@ export default function VideoPlayer({ videos, index, onIndex, onClose, names, pr
     } else if (el.paused) el.play().catch(() => {});
   };
 
-  // No page scrolling behind the player
-  useEffect(() => {
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.body.style.overflow = overflow;
-    };
-  }, []);
+  // No page scrolling behind the player, and a sideways swipe on it (along the strip of videos, below a live video)
+  // is not taken as Chrome's own swipe back, which would close it (useBackToClose)
+  usePageLock();
 
   // Keyboard focus goes back to what opened the player once it closes
   useEffect(() => {
@@ -741,6 +743,12 @@ function LiveLayout({
                 onClick={(e) => e.stopPropagation()}
               >
                 <SeekBar key={video.url} time={time} length={length} onSeek={onSeek} onDrag={onDrag} />
+                {/* Speed, sound and Full screen are the small pill and circles; an empty ::before makes each a 44 px
+                    target for a thumb. Each one runs from 1 px above this row to 1 px above the bottom of the video,
+                    and sideways into the 8 px gaps: sound from 1 px after the Speed pill, Full screen from 3 px
+                    before its circle to 9 px after it. Chrome takes a point up to 1 px above or left of a box as on
+                    it, so with these 1 px no two targets overlap, none covers the seek bar's own touch area (it ends
+                    2 px above this row), and sound's does not reach the Speed pill. */}
                 <div className="mt-2.5 flex items-center gap-2 text-xs tabular-nums">
                   <span>{formatDuration(time)}</span>
                   <span className="text-white/55">/ {formatDuration(length)}</span>
@@ -748,7 +756,12 @@ function LiveLayout({
                     type="button"
                     onClick={onSpeed}
                     aria-label={`Speed ${speed}×`}
-                    className="ml-auto h-7 rounded-full bg-white/[0.14] px-2.5 text-xs font-bold transition hover:bg-white/25"
+                    className={cn(
+                      'ml-auto h-7 rounded-full bg-white/[0.14] px-2.5 text-xs font-bold transition hover:bg-white/25',
+                      BAR_BUTTON,
+                      // Top, right, bottom, left: 44 px wide from the pill's right edge, or as wide as the pill (1.5×)
+                      'before:[inset:-3px_0_-13px_min(0px,100%_-_44px)]',
+                    )}
                   >
                     {speed}×
                   </button>
@@ -756,7 +769,11 @@ function LiveLayout({
                     type="button"
                     onClick={onMute}
                     aria-label={muted ? 'Turn sound on' : 'Turn sound off'}
-                    className="grid h-8 w-8 place-items-center rounded-full transition hover:bg-white/10"
+                    className={cn(
+                      'grid h-8 w-8 place-items-center rounded-full transition hover:bg-white/10',
+                      BAR_BUTTON,
+                      'before:inset-[-1px_-5px_-11px_-7px]', // top, right, bottom, left
+                    )}
                   >
                     {muted ? <VolumeX className="h-[17px] w-[17px]" /> : <Volume2 className="h-[17px] w-[17px]" />}
                   </button>
@@ -764,7 +781,11 @@ function LiveLayout({
                     type="button"
                     onClick={onFullscreen}
                     aria-label="Full screen"
-                    className="grid h-8 w-8 place-items-center rounded-full transition hover:bg-white/10"
+                    className={cn(
+                      'grid h-8 w-8 place-items-center rounded-full transition hover:bg-white/10',
+                      BAR_BUTTON,
+                      'before:inset-[-1px_-9px_-11px_-3px]', // top, right, bottom, left
+                    )}
                   >
                     <Maximize className="h-4 w-4" />
                   </button>

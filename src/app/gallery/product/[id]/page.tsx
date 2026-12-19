@@ -4,14 +4,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import ProductPhotos from '@/components/gallery/ProductPhotos';
 import ProductVideos from '@/components/gallery/ProductVideos';
-import {
-  currentProductId,
-  mayNotHaveArrived,
-  productCovers,
-  productDetail,
-  productIds,
-  productNames,
-} from '@/lib/gallery';
+import { currentProductId, mayNotHaveArrived, productDetail, productIds, productPhotosData } from '@/lib/gallery';
 import { plural, preOrderMonths, productHref, type GalleryProduct } from '@/lib/gallery-shared';
 
 export function generateStaticParams() {
@@ -57,18 +50,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const detail = productDetail(id);
   if (!detail) notFound();
   const { product, preOrdered, real, reviews, videos, newer, older } = detail;
-  // Only the names this page can show: this product's, and those of the products in its photos and videos
-  const allNames = productNames();
-  const shownIds = new Set([
-    product.id,
-    ...[...preOrdered, ...real, ...reviews, ...videos].flatMap((m) => m.products ?? []),
-  ]);
-  const names = Object.fromEntries([...shownIds].filter((pid) => pid in allNames).map((pid) => [pid, allNames[pid]]));
-  // Small photos of the products in its videos, for the video player
-  const allCovers = productCovers();
-  const covers = Object.fromEntries(
-    [...new Set(videos.flatMap((v) => v.products ?? []))].map((pid) => [pid, allCovers[pid]]),
-  );
   // No real pictures or reviews: say why only when it may really still be on its way. A product with real, review
   // or live videos has arrived, and those show just above.
   const arrived = videos.some((v) => v.kind !== 'preOrder');
@@ -83,7 +64,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     <main className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
       <Link
         href="/gallery/preOrdered"
-        className="mt-6 inline-flex items-center gap-2 rounded-full py-2 pr-3 font-sans text-sm text-white/60 transition hover:text-white"
+        className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full py-2 pr-3 font-sans text-sm text-white/60 transition hover:text-white sm:min-h-0"
       >
         <ArrowLeft className="h-4 w-4" />
         All products
@@ -111,15 +92,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         </div>
       </header>
 
+      {/* Its photos and videos go to the browser packed, with the names of only the products in them */}
       <ProductPhotos
         name={product.name}
-        names={names}
-        afterPreOrdered={<ProductVideos productId={product.id} videos={videos} names={names} productCovers={covers} />}
-        sections={[
-          { kind: 'preOrdered', title: 'Pre-order photos', photos: preOrdered },
-          { kind: 'real', title: 'Real pictures', photos: real },
-          { kind: 'reviews', title: 'Customer reviews', photos: reviews },
-        ]}
+        data={productPhotosData({ preOrdered, real, reviews })}
+        afterPreOrdered={<ProductVideos productId={product.id} videos={videos} />}
       />
 
       {noPhotosNote && <p className="mt-10 font-sans text-sm text-white/45">{noPhotosNote}</p>}

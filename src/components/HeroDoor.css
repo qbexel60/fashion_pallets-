@@ -1,0 +1,152 @@
+/*
+ * The home hero's own classes: each one is the Tailwind classes one element of HeroDoor.tsx had in its markup, moved
+ * here unchanged so that the home page's HTML, which has to come in a connection's first round trip, does not carry
+ * them. hm-*: the hero on phones, hd-*: the hero from 768 px up. Classes that globals.css changes on small screens
+ * (hero-title, pera-details and the font size they override), the float-* and animate-pulse animations and margins
+ * stay in the markup: this file comes after globals.css, and none of its classes sets what those set.
+ */
+
+/* On phones */
+
+.hm {
+  @apply flex overflow-x-hidden pt-6 pb-8 max-md:mt-[0px] max-md:justify-center justify-between max-md:flex-col items-center md:hidden;
+}
+
+.hm-door {
+  @apply w-full relative max-md:w-[80%];
+}
+
+.hm-bag {
+  @apply z-50 absolute object-cover w-[190px] top-[30px] left-[-80px];
+}
+
+.hm-makeup {
+  @apply z-50 absolute object-cover w-[160px] top-[40px] right-[-70px];
+}
+
+.hm-shoe {
+  @apply z-50 absolute object-cover w-[120px] bottom-[45px] left-[-45px];
+}
+
+.hm-watch {
+  @apply z-50 absolute object-cover w-[120px] bottom-[30px] right-[-50px];
+}
+
+.hm-frame {
+  @apply shadow-white z-50 p-[10px] rounded-t-[900px] h-[100%] w-full rounded-b-[5px] bg-gradient-to-br from-[#FFD700] to-[#FFA500] rounded-[5px];
+}
+
+.hm-card {
+  @apply bg-white flow-root rounded-t-[900px] w-full rounded-b-[5px];
+}
+
+.hm-tag {
+  @apply text-center mt-[60px] bg-gradient-to-r from-yellow-400 to-orange-500 text-transparent bg-clip-text text-[20px] mb-2;
+}
+
+/* With hero-title text-[56px] */
+.hm-title {
+  @apply text-center text-[#0D1D0E] leading-[85%] mt-[35px] font-bold;
+}
+
+/* With text-[16px] pera-details */
+.hm-text {
+  @apply text-black font-medium font-sans my-3 px-[6px] text-center mx-auto whitespace-normal;
+}
+
+/* With mr-1 or mx-1, and animate-pulse */
+.hm-mark {
+  @apply font-bold bg-[#5c1d64] inline-block text-white py-[2px] px-[4px];
+}
+
+.hm-buttons {
+  @apply flex justify-center gap-4 items-center flex-col;
+}
+
+.hm-fb {
+  @apply text-center relative z-[1000] font-sans bg-[#8B34AA] flex gap-2 items-center text-[#fff] px-[30px] py-[17px] rounded-full leading-[85%] text-[20px] uppercase mt-[15px] font-bold;
+}
+
+.hm-wa {
+  @apply text-center relative z-[1000] font-sans bg-[#000000] flex gap-2 items-center text-[#fff] px-[30px] py-[17px] rounded-full leading-[85%] text-[20px] uppercase mb-[25px] font-bold;
+}
+
+/* From 768 px up */
+
+.hd {
+  @apply hidden md:flex mt-5 relative min-h-[90vh] items-center justify-center overflow-hidden px-8 lg:px-16 py-20;
+}
+
+.hd-bg {
+  @apply absolute inset-0 bg-gradient-to-br from-yellow-50 via-orange-50 to-purple-50;
+}
+
+.hd-pictures {
+  @apply absolute inset-0 overflow-hidden pointer-events-none z-20;
+}
+
+.hd-bag {
+  @apply absolute object-cover w-[280px] lg:w-[320px] top-[10%] left-[5%] opacity-90;
+}
+
+.hd-makeup {
+  @apply absolute object-cover w-[240px] lg:w-[280px] top-[8%] right-[8%] opacity-90;
+}
+
+.hd-shoe {
+  @apply absolute object-cover w-[200px] lg:w-[240px] bottom-[15%] left-[8%] opacity-90;
+}
+
+.hd-watch {
+  @apply absolute object-cover w-[200px] lg:w-[240px] bottom-[12%] right-[6%] opacity-90;
+}
+
+.hd-content {
+  @apply relative z-10 max-w-6xl w-full mx-auto;
+}
+
+.hd-tag {
+  @apply inline-block bg-gradient-to-r from-yellow-400 via-orange-500 to-pink-500 text-transparent bg-clip-text text-2xl lg:text-3xl font-bold mb-4 tracking-wider uppercase;
+}
+
+.hd-card {
+  @apply bg-white/95 backdrop-blur-md rounded-3xl lg:rounded-[40px] shadow-2xl p-10 lg:p-12 border border-white/50;
+}
+
+.hd-title {
+  @apply text-center text-[#0D1D0E] leading-[1.05] text-6xl lg:text-7xl xl:text-8xl font-black mb-6 tracking-tight;
+}
+
+.hd-buy {
+  @apply block bg-gradient-to-r from-[#0D1D0E] via-[#5c1d64] to-[#0D1D0E] text-transparent bg-clip-text;
+}
+
+.hd-now {
+  @apply block bg-gradient-to-r from-[#FFD700] via-[#FFA500] to-[#FF6347] text-transparent bg-clip-text;
+}
+
+.hd-never {
+  @apply block bg-gradient-to-r from-[#8B34AA] via-[#5c1d64] to-[#8B34AA] text-transparent bg-clip-text;
+}
+
+.hd-text {
+  @apply text-base lg:text-lg text-gray-700 font-medium max-w-4xl mx-auto mb-8 leading-relaxed text-center;
+}
+
+/* With mr-2 or mx-2, and animate-pulse */
+.hd-mark {
+  @apply font-bold bg-gradient-to-r from-[#5c1d64] to-[#8B34AA] text-white py-1.5 px-3 rounded-lg inline-block shadow-lg;
+}
+
+.hd-buttons {
+  @apply flex justify-center gap-5 items-center flex-wrap;
+}
+
+/* With group */
+.hd-fb {
+  @apply relative z-[1000] font-sans bg-gradient-to-r from-[#8B34AA] to-[#6e2987] hover:from-[#6e2987] hover:to-[#5c1d64] transition-all duration-300 flex gap-3 items-center text-white px-9 py-4 rounded-full text-lg lg:text-xl uppercase font-bold shadow-xl hover:shadow-2xl hover:scale-105 transform;
+}
+
+.hd-wa {
+  @apply relative z-[1000] font-sans bg-gradient-to-r from-black to-gray-800 hover:from-gray-800 hover:to-black transition-all duration-300 flex gap-3 items-center text-white px-9 py-4 rounded-full text-lg lg:text-xl uppercase font-bold shadow-xl hover:shadow-2xl hover:scale-105 transform;
+}

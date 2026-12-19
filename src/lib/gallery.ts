@@ -4,7 +4,16 @@
 import data from '@/constants/gallery-images.json';
 import videoData from '@/constants/gallery-videos.json';
 import {
+  packPhotoWall,
+  packProductGrid,
+  packProductPhotos,
+  packVideos,
+  type ProductInfo,
+  type ProductLookup,
+} from './gallery-compact';
+import {
   GALLERY_CATEGORIES,
+  searchName,
   soldCount,
   type GalleryCategory,
   type GalleryKind,
@@ -136,7 +145,53 @@ export function productNames(): Record<string, string> {
 
 /** Product id -> every name it was pre-ordered under, lowercased, for search */
 export function productSearchNames(): Record<string, string> {
-  return Object.fromEntries(products.map((p) => [p.id, [p.name, ...(p.otherNames ?? [])].join(' | ').toLowerCase()]));
+  return Object.fromEntries(products.map((p) => [p.id, searchName(p)]));
+}
+
+let productInfoById: Map<string, ProductInfo> | undefined;
+
+/** What the pages' lists show of a product: undefined for one the gallery doesn't show */
+const productInfo: ProductLookup = (id) => {
+  productInfoById ??= new Map(
+    productSummaries().map((p) => [
+      p.id,
+      {
+        name: p.name,
+        otherNames: p.otherNames,
+        category: p.category,
+        sold: soldCount(p),
+        cover: smallPhoto(p.cover.thumb),
+      },
+    ]),
+  );
+  return productInfoById.get(id);
+};
+
+// The lists the gallery pages send to the browser, packed (see gallery-compact.ts): only what each page shows
+
+/** Real pictures or reviews, and the names, search names, sales and types of their products, for the photo wall */
+export function photoWallData(kind: GalleryKind) {
+  return packPhotoWall(kind, galleryPhotos(kind), productInfo);
+}
+
+/** Every video, and the names, covers and types of their products, for the video wall */
+export function videoWallData() {
+  return packVideos(galleryVideos(), productInfo, true);
+}
+
+/** The pre-order products, newest first, as their grid shows them */
+export function productGridData() {
+  return packProductGrid(productSummaries());
+}
+
+/** A product page's photos of each kind, and their products' names */
+export function productPhotosData(photos: Record<GalleryKind, GalleryPhoto[]>) {
+  return packProductPhotos(photos, productInfo);
+}
+
+/** Some videos (a product page's), and their products' names and covers, for a row of videos */
+export function videosData(list: GalleryVideo[]) {
+  return packVideos(list, productInfo);
 }
 
 export function productIds() {
