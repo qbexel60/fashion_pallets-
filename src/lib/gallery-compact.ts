@@ -395,3 +395,32 @@ export function unpackProductPhotos(data: string) {
   }));
   return { names, sections };
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Every field is packed
+
+/** True when `Fields` names every field of T */
+type Names<T, Fields extends keyof T> = [Exclude<keyof T, Fields>] extends [never] ? true : false;
+type Assert<T extends true> = T;
+
+/**
+ * The fields of a photo and a video that the packers above carry, and those of a product that the grid carries or
+ * leaves out. A field added to one of these types later has to be packed and unpacked here too, or the pages would
+ * lose it on its way to the browser without a word: until it is named below, this does not compile.
+ */
+export type PackedFields = [
+  Assert<Names<GalleryPhoto, 'url' | 'thumb' | 'width' | 'height' | 'date' | 'products'>>,
+  Assert<
+    Names<
+      GalleryVideo,
+      'url' | 'poster' | 'thumb' | 'width' | 'height' | 'duration' | 'date' | 'kind' | 'products' | 'title'
+    >
+  >,
+  // The grid leaves out a product's earlier pre-order months and its old ids
+  Assert<
+    Names<
+      ProductSummary,
+      'id' | 'name' | 'month' | 'otherNames' | 'cover' | 'real' | 'reviews' | 'category' | 'months' | 'aliases'
+    >
+  >,
+];
