@@ -2,8 +2,10 @@ import { smallPhoto, type GalleryPhoto } from '@/lib/gallery-shared';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import React from 'react';
-import { FaArrowRight } from 'react-icons/fa';
-import { IoIosArrowDown } from 'react-icons/io';
+import { ArrowDownIcon, ArrowRightIcon } from './HomeIcons';
+
+/** What a section needs of a photo */
+export type ShowcasePhoto = Pick<GalleryPhoto, 'thumb' | 'width' | 'height'>;
 
 export default function ShowcaseSection({
   title,
@@ -14,18 +16,18 @@ export default function ShowcaseSection({
   title: string;
   description: string;
   section: string;
-  images?: GalleryPhoto[];
+  /** The photos shown, at most 3 */
+  images: ShowcasePhoto[];
 }) {
-  const imagesLengthShorten = images?.slice(0, 3);
   return (
     <div className="mb-10">
       <h3 className="text-xl border-[#B947C7] border-2 py-2 px-4 inline-flex items-center gap-2 font-medium rounded-full mb-5">
         <span>{title}</span>
-        <IoIosArrowDown className="pt-[1px]" />
+        <ArrowDownIcon className="pt-[1px]" />
       </h3>
       <p className="text-[19px]">{description}</p>
       <div className="grid grid-cols-3 gap-4 mt-5">
-        {imagesLengthShorten?.map((image, index) => (
+        {images.map((image, index) => (
           <RenderImage key={index} image={image} section={section} />
         ))}
       </div>
@@ -35,7 +37,7 @@ export default function ShowcaseSection({
         className="mt-5 text-[#ffffff] bg-[#B947C7] border-2 py-2 px-4 inline-flex items-center gap-2 font-medium rounded-full"
       >
         <span>See More</span>
-        <FaArrowRight />
+        <ArrowRightIcon />
       </Link>
     </div>
   );
@@ -44,15 +46,17 @@ export default function ShowcaseSection({
 // Every gallery photo has its 600 px wide thumbnail and, next to it, a 320 px wide copy (<hash>-s.webp)
 const SMALL_WIDTH = 320;
 const THUMB_WIDTH = 600;
-// The container is the screen's width on phones, then 640, 768, 1024, 1280 and 1536 px wide
-const CONTAINER_WIDTHS = [1536, 1280, 1024, 768, 640];
+// The container is the screen's width on phones, then 640, 768, 1024, 1280 and 1536 px wide. No value for 1536 px:
+// there the one for 1280 px picks the same file, the 600 px one, on screens of 1x and more (only zoomed out to 75% or
+// less would the 320 px one come, and it is then big enough), and one value fewer kept the home page's HTML short.
+const CONTAINER_WIDTHS = [1280, 1024, 768, 640];
 
 /**
  * The thumbnail and its small copy, with `sizes` set to the width the photo is drawn at: one of the 3 columns (the
  * container minus its 2 x 16 px padding and the 2 x 16 px gaps, divided by 3), times `zoom` when object-cover draws
  * the photo wider than its box (a landscape photo in a square or tall box, cropped at the sides).
  */
-function thumbnailSources(image: GalleryPhoto, boxAspect: number) {
+function thumbnailSources(image: ShowcasePhoto, boxAspect: number) {
   // Only gallery photos have the small copy (never video covers): smallPhoto returns any other image as it is
   const small = smallPhoto(image.thumb);
   const width = image.width > 0 ? image.width : THUMB_WIDTH;
@@ -71,7 +75,7 @@ function thumbnailSources(image: GalleryPhoto, boxAspect: number) {
   };
 }
 
-function RenderImage({ image, section }: { image: GalleryPhoto; section: string }) {
+function RenderImage({ image, section }: { image: ShowcasePhoto; section: string }) {
   const aspectRatio = section === 'reviews' ? 'aspect-[9/16]' : 'aspect-[1/1]';
   const { srcSet, sizes } = thumbnailSources(image, section === 'reviews' ? 9 / 16 : 1);
   return (
