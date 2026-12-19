@@ -92,11 +92,13 @@ export const mediumPhoto = (thumb: string) =>
  * 1.75x-3x (tiles 158-184px wide, drawn with 322-497 device pixels) and on tablets, the 600px one on wider or sharper
  * screens. Undefined when there are no copies.
  */
-export function photoSrcSet(photo: { thumb: string; width: number }) {
+export function photoSrcSet(photo: { thumb: string; width: number; height: number }) {
   if (!PHOTO_THUMB.test(photo.thumb)) return undefined;
   // A photo narrower than a copy's width kept its own width (two of them are narrower than 600px, one than 500px,
-  // none than 320px). A 500px copy as wide as the thumbnail adds nothing, so it is left out then.
-  const width = (size: number) => Math.min(size, photo.width || size);
+  // none than 320px). A 500px copy as wide as the thumbnail adds nothing, so it is left out then. But `width` is that
+  // of the full-size image, at most 1600px tall: a photo cut down to that height (a long screenshot) was narrowed
+  // with it, and its copies, made from the original, are as wide as any other photo's.
+  const width = (size: number) => (photo.height >= 1600 ? size : Math.min(size, photo.width || size));
   const medium = width(500) < width(600) ? `, ${mediumPhoto(photo.thumb)} ${width(500)}w` : '';
   return `${smallPhoto(photo.thumb)} ${width(320)}w${medium}, ${photo.thumb} ${width(600)}w`;
 }

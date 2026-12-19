@@ -9,7 +9,8 @@
 //   3 ... -> Reviews
 // Each photo is resized to a full-size image (max 1600px), a thumbnail (600px wide) and two smaller copies of the
 // thumbnail for the grids (<hash>-s.webp, 320px wide, and <hash>-m.webp, 500px wide, for phones), all WebP.
-// Files are named by their content, so running it again only uploads new photos. Newest photos come first.
+// Files are named by their content, so running it again only uploads new photos, and any file of an older photo that
+// is not in the bucket (a copy added to the site after that photo was uploaded). Newest photos come first.
 //
 // Each pre-order product folder becomes a gallery product. scripts/gallery-links.json has three parts:
 //   "photos":      which product folder(s) each real picture and review shows,
@@ -24,7 +25,7 @@ import { createHash } from 'crypto';
 import { promises as fs } from 'fs';
 import path from 'path';
 import sharp from 'sharp';
-import { HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 
 type Section = 'preOrdered' | 'real' | 'reviews';
 type GalleryImage = { url: string; thumb: string; width: number; height: number; date?: string; products?: string[] };
@@ -85,12 +86,39 @@ async function listImages(dir: string): Promise<string[]> {
   return out;
 }
 
+// The files already in the bucket's photo folders, listed once at the start: a run then checks each photo's four
+// files without asking the bucket about each. Undefined if the bucket could not be listed: each file is then asked for.
+let stored: Set<string> | undefined;
+
+async function listStored() {
+  const keys = new Set<string>();
+  try {
+    for (const section of Object.values(SECTION_BY_PREFIX)) {
+      let token: string | undefined;
+      do {
+        const page = await s3.send(
+          new ListObjectsV2Command({ Bucket: bucket, Prefix: `gallery/${section}/`, ContinuationToken: token }),
+        );
+        for (const object of page.Contents ?? []) if (object.Key) keys.add(object.Key);
+        token = page.IsTruncated ? page.NextContinuationToken : undefined;
+      } while (token);
+    }
+    stored = keys;
+  } catch (e) {
+    console.log(`Could not list the bucket (${(e as Error).message}): asking for each file instead, which is slower`);
+  }
+}
+
 async function exists(key: string) {
+  if (stored) return stored.has(key);
   try {
     await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
     return true;
-  } catch {
-    return false;
+  } catch (e) {
+    // Only "not found" means it is missing: any other error (no connection, say) stops the photo instead of having
+    // all its files made again
+    if ((e as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode === 404) return false;
+    throw e;
   }
 }
 
@@ -104,6 +132,7 @@ async function put(key: string, body: Buffer) {
       CacheControl: 'public, max-age=31536000, immutable',
     }),
   );
+  stored?.add(key);
 }
 
 function productFolder(sectionDir: string, file: string) {
@@ -151,6 +180,8 @@ const looksSame = (a: string, b: string) => [...a].filter((bit, i) => bit !== b[
 
 // Sizes of photos already uploaded by an earlier run, so they aren't processed again
 const known = new Map<string, { width: number; height: number }>();
+// Photos of an earlier run whose missing files could not be made this time: they stay in the gallery as they were
+const notRepaired: string[] = [];
 
 async function loadKnownSizes() {
   try {
@@ -175,40 +206,36 @@ async function processImage(section: Section, file: string): Promise<GalleryImag
   const smallKey = `gallery/${section}/${hash}-s.webp`;
   const mediumKey = `gallery/${section}/${hash}-m.webp`;
   const url = `${publicBase}/${fullKey}`;
-  const size = known.get(url);
-  if (size) return { url, thumb: `${publicBase}/${thumbKey}`, ...size };
+  const thumb = `${publicBase}/${thumbKey}`;
 
+  // Nothing is decoded until a file has to be made
   const image = sharp(original, { failOn: 'none' }).rotate(); // apply phone camera rotation
-  const full = await image
-    .clone()
-    .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
-    .webp({ quality: 80 })
-    .toBuffer({ resolveWithObject: true });
-
-  if (!(await exists(fullKey))) await put(fullKey, full.data);
-  if (!(await exists(thumbKey))) {
-    const thumb = await image.clone().resize({ width: 600, withoutEnlargement: true }).webp({ quality: 75 }).toBuffer();
-    await put(thumbKey, thumb);
-  }
-  if (!(await exists(smallKey))) {
-    const small = await image.clone().resize({ width: 320, withoutEnlargement: true }).webp({ quality: 70 }).toBuffer();
-    await put(smallKey, small);
-  }
-  if (!(await exists(mediumKey))) {
-    const medium = await image
+  const fullImage = () =>
+    image
       .clone()
-      .resize({ width: 500, withoutEnlargement: true })
-      .webp({ quality: 70 })
-      .toBuffer();
-    await put(mediumKey, medium);
-  }
-
-  return {
-    url: `${publicBase}/${fullKey}`,
-    thumb: `${publicBase}/${thumbKey}`,
-    width: full.info.width,
-    height: full.info.height,
+      .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+      .webp({ quality: 80 })
+      .toBuffer({ resolveWithObject: true });
+  const copy = (width: number, quality: number) =>
+    image.clone().resize({ width, withoutEnlargement: true }).webp({ quality }).toBuffer();
+  // Makes each of the photo's files that is not in the bucket
+  const upload = async (full?: Buffer) => {
+    if (!(await exists(fullKey))) await put(fullKey, full ?? (await fullImage()).data);
+    if (!(await exists(thumbKey))) await put(thumbKey, await copy(600, 75));
+    if (!(await exists(smallKey))) await put(smallKey, await copy(320, 70));
+    if (!(await exists(mediumKey))) await put(mediumKey, await copy(500, 70));
   };
+
+  const size = known.get(url);
+  if (size) {
+    // Uploaded by an earlier run: it keeps its size, and only a file of it that is not in the bucket is made, such as
+    // a copy the site started using after that run. The photo stays in the gallery if that fails.
+    await upload().catch((e: Error) => notRepaired.push(`${path.basename(file)}: ${e.message}`));
+    return { url, thumb, ...size };
+  }
+  const full = await fullImage();
+  await upload(full.data);
+  return { url, thumb, width: full.info.width, height: full.info.height };
 }
 
 async function main() {
@@ -225,6 +252,7 @@ async function main() {
   const rel = (file: string) => path.relative(root, file).split(path.sep).join('/');
 
   await loadKnownSizes();
+  await listStored();
   const result: Record<Section, GalleryImage[]> = { preOrdered: [], real: [], reviews: [] };
   const products = new Map<string, GalleryProduct>();
   const unknownLinks = new Set<string>();
@@ -342,6 +370,12 @@ async function main() {
     }
   }
   if (unknownLinks.size) console.log(`Links to unknown product folders (ignored): ${[...unknownLinks].join(', ')}`);
+  if (notRepaired.length) {
+    console.log(
+      `${notRepaired.length} older photos kept, but their missing files could not be made (run it again later):\n   ` +
+        notRepaired.slice(0, 10).join('\n   '),
+    );
+  }
 
   // Newest first, by the latest month each product was pre-ordered
   const productList = [...products.values()].sort((a, b) => b.month.localeCompare(a.month));

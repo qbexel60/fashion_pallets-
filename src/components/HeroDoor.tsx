@@ -1,8 +1,11 @@
+import './HeroDoor.css';
 import HeroImage from './HeroImage';
 import { FacebookIcon, WhatsappIcon } from './HomeIcons';
 
-// Rendered in HomePage, a client component. Its classes (hm-*, hd-*) are in HeroDoor.css, which the root layout
-// loads after globals.css; the float-* animations of the pictures are in globals.css
+// Rendered in HomePage, a client component. Its classes (hm-*, hd-*) are in HeroDoor.css, a CSS file of the home
+// page alone, so no other page waits for it before it shows. Those pages fetch it in the background when they prefetch
+// the home page, and Chrome's console then notes it as preloaded but not used: that is expected. The float-*
+// animations of the pictures are in globals.css.
 const HeroDoor = () => {
   return (
     <>

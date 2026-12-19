@@ -1,7 +1,10 @@
+'use client';
+
 import { photoSrcSet, type GalleryPhoto } from '@/lib/gallery-shared';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import { trySrcInstead } from './gallery/FadeImage';
 import { ArrowDownIcon, ArrowRightIcon } from './HomeIcons';
 
 /** What a section needs of a photo */
@@ -75,10 +78,26 @@ function thumbnailSources(image: ShowcasePhoto, boxAspect: number) {
 function RenderImage({ image, section }: { image: ShowcasePhoto; section: string }) {
   const aspectRatio = section === 'reviews' ? 'aspect-[9/16]' : 'aspect-[1/1]';
   const { srcSet, sizes } = thumbnailSources(image, section === 'reviews' ? 9 / 16 : 1);
+  const ref = useRef<HTMLImageElement>(null);
+
+  // A copy that fails to load (one missing from R2, say) gives way to the thumbnail, also when it failed before the
+  // page's scripts ran. If that fails too, the alt text shows.
+  useEffect(() => {
+    const img = ref.current;
+    if (!img) return;
+    const fail = () => {
+      if (!trySrcInstead(img)) img.style.removeProperty('color');
+    };
+    if (img.complete && img.currentSrc && !img.naturalWidth) fail();
+    img.addEventListener('error', fail);
+    return () => img.removeEventListener('error', fail);
+  }, []);
+
   return (
     <div>
       {/* eslint-disable-next-line @next/next/no-img-element -- R2 thumbnails in the sizes the page needs, see above */}
       <img
+        ref={ref}
         src={image.thumb}
         srcSet={srcSet}
         sizes={sizes}
