@@ -86,6 +86,18 @@ export const mediumPhoto = (thumb: string) =>
   PHOTO_THUMB.test(thumb) ? thumb.replace(/-thumb\.webp$/, '-m.webp') : thumb;
 
 /**
+ * How wide a photo's copy made `size`px wide (320, 500 or 600, the thumbnail) is. A photo narrower than that kept its
+ * own width (two of them are narrower than 600px, one than 500px, none than 320px). But a photo's `width` is that of
+ * its full-size image, at most 1600px tall: a photo cut down to that height (a long screenshot) was narrowed with it,
+ * and its copies, made from the original, are full width. That takes the original of every photo 1600px tall to be
+ * 600px wide or more. One narrower (none so far) has copies only as wide as itself, which its srcset then says are
+ * wider: the browser still gets all the pixels there are, at times from the 500px copy where the thumbnail, as wide,
+ * has a little more quality.
+ */
+export const copyWidth = (photo: { width: number; height: number }, size: number) =>
+  photo.height >= 1600 ? size : Math.min(size, photo.width || size);
+
+/**
  * A photo's 320px and 500px copies and its 600px thumbnail, as an <img> srcset. With `sizes` saying how wide the
  * photo shows (croppedSizes for one its box crops), the browser loads the smallest copy that is sharp enough: the
  * 320px one on computers at 1x and on 360px-wide phones at 2x, the 500px one in the two columns of most phones at
@@ -94,11 +106,8 @@ export const mediumPhoto = (thumb: string) =>
  */
 export function photoSrcSet(photo: { thumb: string; width: number; height: number }) {
   if (!PHOTO_THUMB.test(photo.thumb)) return undefined;
-  // A photo narrower than a copy's width kept its own width (two of them are narrower than 600px, one than 500px,
-  // none than 320px). A 500px copy as wide as the thumbnail adds nothing, so it is left out then. But `width` is that
-  // of the full-size image, at most 1600px tall: a photo cut down to that height (a long screenshot) was narrowed
-  // with it, and its copies, made from the original, are as wide as any other photo's.
-  const width = (size: number) => (photo.height >= 1600 ? size : Math.min(size, photo.width || size));
+  const width = (size: number) => copyWidth(photo, size);
+  // A 500px copy as wide as the thumbnail adds nothing, so it is left out then
   const medium = width(500) < width(600) ? `, ${mediumPhoto(photo.thumb)} ${width(500)}w` : '';
   return `${smallPhoto(photo.thumb)} ${width(320)}w${medium}, ${photo.thumb} ${width(600)}w`;
 }

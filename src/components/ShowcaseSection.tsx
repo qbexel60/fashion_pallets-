@@ -1,6 +1,6 @@
 'use client';
 
-import { photoSrcSet, type GalleryPhoto } from '@/lib/gallery-shared';
+import { copyWidth, photoSrcSet, type GalleryPhoto } from '@/lib/gallery-shared';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import React, { useEffect, useRef } from 'react';
@@ -62,10 +62,10 @@ const CONTAINER_WIDTHS = [1280, 1024, 768, 640];
  * what 1x computers (406 px columns), tablets and 390-430 px phones at 3x take instead of the thumbnail.
  */
 function thumbnailSources(image: ShowcasePhoto, boxAspect: number) {
-  // Only gallery photos have the copies (never video covers): no srcset for any other image
+  // Only gallery photos have the copies (never video covers): no srcset for any other image, nor for a photo whose
+  // copies are all as wide as itself
   const srcSet = photoSrcSet(image);
-  const width = image.width > 0 ? image.width : THUMB_WIDTH;
-  if (!srcSet || Math.min(SMALL_WIDTH, width) >= Math.min(THUMB_WIDTH, width)) return {};
+  if (!srcSet || copyWidth(image, SMALL_WIDTH) >= copyWidth(image, THUMB_WIDTH)) return {};
   const aspect = image.width > 0 && image.height > 0 ? image.width / image.height : boxAspect;
   const zoom = Math.max(1, Math.round((aspect / boxAspect) * 100) / 100);
   const wider = CONTAINER_WIDTHS.map(

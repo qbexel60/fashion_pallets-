@@ -74,6 +74,9 @@ const s3 = new S3Client({
     accessKeyId: process.env.R2_ACCESS_KEY_ID!,
     secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!,
   },
+  // A connection not made within 10 s fails (and is tried again, as any failed request is) instead of waiting for the
+  // system's own timeout of 20 s or more
+  requestHandler: { connectionTimeout: 10_000 },
 });
 
 async function listImages(dir: string): Promise<string[]> {
@@ -89,6 +92,10 @@ async function listImages(dir: string): Promise<string[]> {
 // The files already in the bucket's photo folders, listed once at the start: a run then checks each photo's four
 // files without asking the bucket about each. Undefined if the bucket could not be listed: each file is then asked for.
 let stored: Set<string> | undefined;
+// Set once the bucket gave no answer at all (no connection, say): older photos are then kept as they were without
+// asking about their files, which would take hours over a connection that hangs. New photos are still tried.
+let unreachable: Error | undefined;
+const noAnswer = (e: unknown) => !(e as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
 
 async function listStored() {
   const keys = new Set<string>();
@@ -105,7 +112,13 @@ async function listStored() {
     }
     stored = keys;
   } catch (e) {
-    console.log(`Could not list the bucket (${(e as Error).message}): asking for each file instead, which is slower`);
+    const message = (e as Error).message;
+    if (noAnswer(e)) {
+      unreachable = e as Error;
+      console.log(`Could not reach the bucket (${message}): older photos are kept as they were, without checking them`);
+    } else {
+      console.log(`Could not list the bucket (${message}): asking for each file instead, which is slower`);
+    }
   }
 }
 
@@ -180,8 +193,14 @@ const looksSame = (a: string, b: string) => [...a].filter((bit, i) => bit !== b[
 
 // Sizes of photos already uploaded by an earlier run, so they aren't processed again
 const known = new Map<string, { width: number; height: number }>();
-// Photos of an earlier run whose missing files could not be made this time: they stay in the gallery as they were
-const notRepaired: string[] = [];
+// Photos of an earlier run whose files could not be checked or made this time: they stay in the gallery as they were
+const notChecked: string[] = [];
+// Photos being made, by section and content: a second file with the same bytes shares the first one's work, instead
+// of making and uploading the same files again at the same time
+const inFlight = new Map<string, Promise<GalleryImage>>();
+// The photos folder, and a photo's path in it as messages and scripts/gallery-links.json give it
+let root = '';
+const rel = (file: string) => path.relative(root, file).split(path.sep).join('/');
 
 async function loadKnownSizes() {
   try {
@@ -200,6 +219,13 @@ async function loadKnownSizes() {
 async function processImage(section: Section, file: string): Promise<GalleryImage> {
   const original = await fs.readFile(file);
   const hash = createHash('sha1').update(original).digest('hex').slice(0, 16);
+  const id = `${section}/${hash}`;
+  if (!inFlight.has(id)) inFlight.set(id, makeImage(section, file, original, hash));
+  // A copy of its own: the caller adds the file's date and products
+  return { ...(await inFlight.get(id)!) };
+}
+
+async function makeImage(section: Section, file: string, original: Buffer, hash: string): Promise<GalleryImage> {
   const fullKey = `gallery/${section}/${hash}.webp`;
   const thumbKey = `gallery/${section}/${hash}-thumb.webp`;
   // The site finds these by replacing the thumb's trailing -thumb.webp with -s.webp and -m.webp
@@ -229,8 +255,15 @@ async function processImage(section: Section, file: string): Promise<GalleryImag
   const size = known.get(url);
   if (size) {
     // Uploaded by an earlier run: it keeps its size, and only a file of it that is not in the bucket is made, such as
-    // a copy the site started using after that run. The photo stays in the gallery if that fails.
-    await upload().catch((e: Error) => notRepaired.push(`${path.basename(file)}: ${e.message}`));
+    // a copy the site started using after that run. The photo stays in the gallery as it was if that fails, and
+    // without asking once the bucket gave no answer.
+    if (unreachable) notChecked.push(`${rel(file)}: ${unreachable.message}`);
+    else {
+      await upload().catch((e: Error) => {
+        if (noAnswer(e)) unreachable ??= e;
+        notChecked.push(`${rel(file)}: ${e.message}`);
+      });
+    }
     return { url, thumb, ...size };
   }
   const full = await fullImage();
@@ -239,7 +272,7 @@ async function processImage(section: Section, file: string): Promise<GalleryImag
 }
 
 async function main() {
-  const root = path.resolve(process.argv[2] ?? path.join('..', 'Fashion Palette BD photos'));
+  root = path.resolve(process.argv[2] ?? path.join('..', 'Fashion Palette BD photos'));
   const links: Links = JSON.parse(await fs.readFile(LINKS_FILE, 'utf8').catch(() => '{}'));
   const sameProduct = links.sameProduct ?? {};
   const hidden = new Set(links.hidden ?? []);
@@ -249,7 +282,6 @@ async function main() {
     return folder;
   };
   const mergedIds = new Set(Object.keys(sameProduct).map((folder) => productId(shownUnder(folder))));
-  const rel = (file: string) => path.relative(root, file).split(path.sep).join('/');
 
   await loadKnownSizes();
   await listStored();
@@ -370,10 +402,12 @@ async function main() {
     }
   }
   if (unknownLinks.size) console.log(`Links to unknown product folders (ignored): ${[...unknownLinks].join(', ')}`);
-  if (notRepaired.length) {
+  if (notChecked.length) {
     console.log(
-      `${notRepaired.length} older photos kept, but their missing files could not be made (run it again later):\n   ` +
-        notRepaired.slice(0, 10).join('\n   '),
+      `${notChecked.length} older photos kept as they were, but their files could not be checked or made ` +
+        `(run it again later):\n   ` +
+        notChecked.slice(0, 10).join('\n   ') +
+        (notChecked.length > 10 ? `\n   and ${notChecked.length - 10} more` : ''),
     );
   }
 

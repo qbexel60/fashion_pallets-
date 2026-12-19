@@ -1,3 +1,6 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
 import './HeroDoor.css';
 import HeroImage from './HeroImage';
 import { FacebookIcon, WhatsappIcon } from './HomeIcons';
@@ -7,10 +10,36 @@ import { FacebookIcon, WhatsappIcon } from './HomeIcons';
 // the home page, and Chrome's console then notes it as preloaded but not used: that is expected. The float-*
 // animations of the pictures are in globals.css.
 const HeroDoor = () => {
+  const phone = useRef<HTMLDivElement>(null);
+
+  // If that background request failed, the browser gives the same failure to the stylesheet when the home page shows,
+  // without asking again, and the hero would stay unstyled until a reload. With the file applied .hm is flex or
+  // hidden, never a plain block: then each stylesheet that did not load is asked for again under a new address (at
+  // the end of <head>, so still after globals.css). This runs each time the home page shows.
+  useEffect(() => {
+    if (!phone.current || getComputedStyle(phone.current).display !== 'block') return;
+    const failed = new Map<string, URL>();
+    for (const link of document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')) {
+      if (link.sheet) continue;
+      const url = new URL(link.href);
+      url.searchParams.delete('again');
+      failed.set(url.href, url);
+      if (link.hasAttribute('data-again')) link.remove(); // an earlier try of this, which failed too
+    }
+    for (const url of failed.values()) {
+      url.searchParams.set('again', String(Date.now()));
+      const again = document.createElement('link');
+      again.rel = 'stylesheet';
+      again.href = url.href;
+      again.setAttribute('data-again', '');
+      document.head.append(again);
+    }
+  }, []);
+
   return (
     <>
       {/* Mobile Version - Keep exactly as is */}
-      <div className="hm">
+      <div ref={phone} className="hm">
         <div className="hm-door">
           <HeroImage name="bag" alt="" sizes="190px" className="hm-bag float-top-left" />
           <HeroImage name="makeup" alt="" sizes="160px" className="hm-makeup float-top-right" />
