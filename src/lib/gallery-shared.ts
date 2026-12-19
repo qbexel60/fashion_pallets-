@@ -71,23 +71,34 @@ export type GalleryPhoto = {
   products?: string[];
 };
 
-/** A gallery photo's thumbnail; its 320px copy sits beside it as <hash>-s.webp. Video thumbnails have none. */
+/**
+ * A gallery photo's thumbnail; its 320px copy sits beside it as <hash>-s.webp and its 500px copy as <hash>-m.webp.
+ * Video thumbnails have neither.
+ */
 const PHOTO_THUMB = /\/gallery\/(?:preOrdered|real|reviews)\/[^/]+-thumb\.webp$/;
 
 /** The 320px copy of a gallery photo's thumbnail, for small pictures; any other image as it is */
 export const smallPhoto = (thumb: string) =>
   PHOTO_THUMB.test(thumb) ? thumb.replace(/-thumb\.webp$/, '-s.webp') : thumb;
 
+/** The 500px copy of a gallery photo's thumbnail, for the photo grids on phones; any other image as it is */
+export const mediumPhoto = (thumb: string) =>
+  PHOTO_THUMB.test(thumb) ? thumb.replace(/-thumb\.webp$/, '-m.webp') : thumb;
+
 /**
- * A photo's 320px copy and its 600px thumbnail, as an <img> srcset. With `sizes` saying how wide the photo shows,
- * the browser loads the smallest copy that is sharp enough: the 320px one on computers at 1x and on 360px-wide
- * phones at 2x, the 600px one on sharper screens. Undefined when there is no small copy.
+ * A photo's 320px and 500px copies and its 600px thumbnail, as an <img> srcset. With `sizes` saying how wide the
+ * photo shows, the browser loads the smallest copy that is sharp enough: the 320px one on computers at 1x and on
+ * 360px-wide phones at 2x, the 500px one in the two columns of most phones at 1.75x-3x (tiles 158-184px wide, drawn
+ * with 322-497 device pixels) and on tablets, the 600px one on wider or sharper screens. Undefined when there are no
+ * copies.
  */
 export function photoSrcSet(photo: { thumb: string; width: number }) {
   if (!PHOTO_THUMB.test(photo.thumb)) return undefined;
-  // A photo narrower than a copy's width kept its own width (two of them are narrower than 600px, none than 320px)
+  // A photo narrower than a copy's width kept its own width (two of them are narrower than 600px, one than 500px,
+  // none than 320px). A 500px copy as wide as the thumbnail adds nothing, so it is left out then.
   const width = (size: number) => Math.min(size, photo.width || size);
-  return `${smallPhoto(photo.thumb)} ${width(320)}w, ${photo.thumb} ${width(600)}w`;
+  const medium = width(500) < width(600) ? `, ${mediumPhoto(photo.thumb)} ${width(500)}w` : '';
+  return `${smallPhoto(photo.thumb)} ${width(320)}w${medium}, ${photo.thumb} ${width(600)}w`;
 }
 
 export type GalleryProduct = {
@@ -142,6 +153,10 @@ export const preOrderMonths = (product: GalleryProduct) => (product.months ?? [p
 /** True when the search text matches the product's name or a name it was pre-ordered under */
 export const matchesProduct = (product: GalleryProduct, query: string) =>
   [product.name, ...(product.otherNames ?? [])].some((name) => name.toLowerCase().includes(query));
+
+/** Every name a product was pre-ordered under, lowercased, for searching photos by product */
+export const searchName = (product: { name: string; otherNames?: string[] }) =>
+  [product.name, ...(product.otherNames ?? [])].join(' | ').toLowerCase();
 
 /** "2026-09-04" -> "4 Sep 2026" */
 export function formatDate(date: string) {

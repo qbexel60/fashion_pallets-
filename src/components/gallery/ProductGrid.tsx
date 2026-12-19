@@ -10,6 +10,7 @@ import SearchField from './SearchField';
 import SortSelect, { useSortOrder } from './SortSelect';
 import { useListMemory } from './useListMemory';
 import { useAddress } from './useUrlParam';
+import { unpackProductGrid } from '@/lib/gallery-compact';
 import {
   CATEGORY_LABEL,
   formatMonth,
@@ -19,7 +20,6 @@ import {
   productHref,
   sortProducts,
   type GalleryCategory,
-  type ProductSummary,
 } from '@/lib/gallery-shared';
 
 const PAGE_SIZE = 48;
@@ -29,13 +29,15 @@ const COVER_SIZES =
   '(min-width: 1280px) 231px, (min-width: 1024px) calc((100vw - 108px) / 4), (min-width: 640px) calc((100vw - 88px) / 3), calc(50vw - 22px)';
 
 export default function ProductGrid({
-  products,
+  data,
   covers,
 }: {
-  products: ProductSummary[];
+  /** The products, newest first, packed (productGridData in gallery.ts) */
+  data: string;
   /** Type -> photo shown in its button */
   covers: Record<GalleryCategory, string>;
 }) {
+  const products = useMemo(() => unpackProductGrid(data), [data]);
   const address = useAddress();
   const [query, setQuery] = useState('');
   const [type, setType] = useCategory(address);

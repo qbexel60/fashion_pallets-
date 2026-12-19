@@ -7,8 +7,8 @@
 //                            with every photo of the product numbered 1, 2, 3... ; 2 is its cover)
 //   2 ... -> Real Pictures
 //   3 ... -> Reviews
-// Each photo is resized to a full-size image (max 1600px), a thumbnail (600px wide) and a small copy of the
-// thumbnail for the grids on phones (<hash>-s.webp, 320px wide), all WebP.
+// Each photo is resized to a full-size image (max 1600px), a thumbnail (600px wide) and two smaller copies of the
+// thumbnail for the grids (<hash>-s.webp, 320px wide, and <hash>-m.webp, 500px wide, for phones), all WebP.
 // Files are named by their content, so running it again only uploads new photos. Newest photos come first.
 //
 // Each pre-order product folder becomes a gallery product. scripts/gallery-links.json has three parts:
@@ -171,8 +171,9 @@ async function processImage(section: Section, file: string): Promise<GalleryImag
   const hash = createHash('sha1').update(original).digest('hex').slice(0, 16);
   const fullKey = `gallery/${section}/${hash}.webp`;
   const thumbKey = `gallery/${section}/${hash}-thumb.webp`;
-  // The site finds it by replacing the thumb's trailing -thumb.webp with -s.webp
+  // The site finds these by replacing the thumb's trailing -thumb.webp with -s.webp and -m.webp
   const smallKey = `gallery/${section}/${hash}-s.webp`;
+  const mediumKey = `gallery/${section}/${hash}-m.webp`;
   const url = `${publicBase}/${fullKey}`;
   const size = known.get(url);
   if (size) return { url, thumb: `${publicBase}/${thumbKey}`, ...size };
@@ -192,6 +193,14 @@ async function processImage(section: Section, file: string): Promise<GalleryImag
   if (!(await exists(smallKey))) {
     const small = await image.clone().resize({ width: 320, withoutEnlargement: true }).webp({ quality: 70 }).toBuffer();
     await put(smallKey, small);
+  }
+  if (!(await exists(mediumKey))) {
+    const medium = await image
+      .clone()
+      .resize({ width: 500, withoutEnlargement: true })
+      .webp({ quality: 70 })
+      .toBuffer();
+    await put(mediumKey, medium);
   }
 
   return {

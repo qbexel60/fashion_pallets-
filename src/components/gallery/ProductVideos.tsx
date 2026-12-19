@@ -1,21 +1,16 @@
-import VideoRow from './VideoRow';
+import PackedVideoRow from './PackedVideoRow';
+import { videosData } from '@/lib/gallery';
 import type { GalleryVideo } from '@/lib/gallery-shared';
 
 /** A product's videos in one row that scrolls sideways; each opens in the video player. */
 export default function ProductVideos({
   productId,
   videos,
-  names,
-  productCovers,
 }: {
   /** The product whose page this is */
   productId: string;
   /** Its videos, in page order */
   videos: GalleryVideo[];
-  /** Product id -> name */
-  names: Record<string, string>;
-  /** Product id -> its cover's small image */
-  productCovers: Record<string, string>;
 }) {
   if (!videos.length) return null;
 
@@ -25,7 +20,8 @@ export default function ProductVideos({
         Videos
         <span className="text-sm font-normal text-white/40">{videos.length}</span>
       </h2>
-      <VideoRow videos={videos} names={names} productCovers={productCovers} currentProduct={productId} />
+      {/* The videos go to the browser packed, with the names and covers of their products (gallery-compact.ts) */}
+      <PackedVideoRow data={videosData(videos)} currentProduct={productId} />
     </section>
   );
 }
