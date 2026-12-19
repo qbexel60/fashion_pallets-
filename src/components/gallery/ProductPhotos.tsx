@@ -6,7 +6,7 @@ import Lightbox, { type LightboxItem } from './Lightbox';
 import Masonry from './Masonry';
 import { useListMemory } from './useListMemory';
 import { unpackProductPhotos } from '@/lib/gallery-compact';
-import { KIND_LABEL, photoSrcSet, type GalleryKind, type GalleryPhoto } from '@/lib/gallery-shared';
+import { KIND_LABEL, croppedSizes, photoSrcSet, type GalleryKind, type GalleryPhoto } from '@/lib/gallery-shared';
 import { cn } from '@/lib/utils';
 
 /** Photos shown per section at first, and added by each "Show more" */
@@ -98,7 +98,8 @@ export default function ProductPhotos({
             <FadeImage
               src={photo.thumb}
               srcSet={photoSrcSet(photo)}
-              sizes={square ? SQUARE_SIZES : WALL_SIZES}
+              // A wider photo is drawn wider than its square (croppedSizes); the walls show each photo whole
+              sizes={square ? croppedSizes(SQUARE_SIZES, photo, 1) : WALL_SIZES}
               alt={`${name}: ${KIND_LABEL[section.kind].toLowerCase()}`}
               fill
               priority={start + i < 3}

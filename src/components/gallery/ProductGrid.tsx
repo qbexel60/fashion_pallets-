@@ -13,6 +13,7 @@ import { useAddress } from './useUrlParam';
 import { unpackProductGrid } from '@/lib/gallery-compact';
 import {
   CATEGORY_LABEL,
+  croppedSizes,
   formatMonth,
   matchesProduct,
   photoSrcSet,
@@ -24,7 +25,10 @@ import {
 
 const PAGE_SIZE = 48;
 
-/** How wide a cover shows: a column of the grid (2 to 5) in the page's 1280px, less its padding and the gaps */
+/**
+ * How wide a cover's 4:5 box shows: a column of the grid (2 to 5) in the page's 1280px, less its padding and the
+ * gaps. A photo wider than the box is drawn wider still (croppedSizes).
+ */
 const COVER_SIZES =
   '(min-width: 1280px) 231px, (min-width: 1024px) calc((100vw - 108px) / 4), (min-width: 640px) calc((100vw - 88px) / 3), calc(50vw - 22px)';
 
@@ -122,7 +126,7 @@ export default function ProductGrid({
                 <FadeImage
                   src={p.cover.thumb}
                   srcSet={photoSrcSet(p.cover)}
-                  sizes={COVER_SIZES}
+                  sizes={croppedSizes(COVER_SIZES, p.cover, 4 / 5)}
                   alt={p.name}
                   fill
                   // The first row loads first, once the list on screen is the one the address asks for

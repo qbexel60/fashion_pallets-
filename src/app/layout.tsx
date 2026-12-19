@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
+// The home hero's classes load with the global styles on every page. As a file of the home page's own, every other
+// page preloaded it through its background prefetch of the home page, and Chrome then warned that it went unused.
+import '@/components/HeroDoor.css';
 import Logo from '@/components/Logo';
 import AnimatedNavbar from '@/components/AnimatedNavbar';
 import Footer from '@/components/Footer';

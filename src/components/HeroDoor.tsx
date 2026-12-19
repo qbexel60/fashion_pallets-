@@ -1,9 +1,8 @@
-import './HeroDoor.css';
 import HeroImage from './HeroImage';
 import { FacebookIcon, WhatsappIcon } from './HomeIcons';
 
-// Rendered in HomePage, a client component. Its classes (hm-*, hd-*) are in HeroDoor.css, the float-* animations of
-// the pictures in globals.css
+// Rendered in HomePage, a client component. Its classes (hm-*, hd-*) are in HeroDoor.css, which the root layout
+// loads after globals.css; the float-* animations of the pictures are in globals.css
 const HeroDoor = () => {
   return (
     <>

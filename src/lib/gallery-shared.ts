@@ -87,10 +87,10 @@ export const mediumPhoto = (thumb: string) =>
 
 /**
  * A photo's 320px and 500px copies and its 600px thumbnail, as an <img> srcset. With `sizes` saying how wide the
- * photo shows, the browser loads the smallest copy that is sharp enough: the 320px one on computers at 1x and on
- * 360px-wide phones at 2x, the 500px one in the two columns of most phones at 1.75x-3x (tiles 158-184px wide, drawn
- * with 322-497 device pixels) and on tablets, the 600px one on wider or sharper screens. Undefined when there are no
- * copies.
+ * photo shows (croppedSizes for one its box crops), the browser loads the smallest copy that is sharp enough: the
+ * 320px one on computers at 1x and on 360px-wide phones at 2x, the 500px one in the two columns of most phones at
+ * 1.75x-3x (tiles 158-184px wide, drawn with 322-497 device pixels) and on tablets, the 600px one on wider or sharper
+ * screens. Undefined when there are no copies.
  */
 export function photoSrcSet(photo: { thumb: string; width: number }) {
   if (!PHOTO_THUMB.test(photo.thumb)) return undefined;
@@ -99,6 +99,22 @@ export function photoSrcSet(photo: { thumb: string; width: number }) {
   const width = (size: number) => Math.min(size, photo.width || size);
   const medium = width(500) < width(600) ? `, ${mediumPhoto(photo.thumb)} ${width(500)}w` : '';
   return `${smallPhoto(photo.thumb)} ${width(320)}w${medium}, ${photo.thumb} ${width(600)}w`;
+}
+
+/**
+ * The `sizes` of a box that object-cover fills with the photo, made to say how wide the photo is drawn. A photo wider
+ * than the box (width / height over `boxAspect`) is enlarged until it is as tall as the box, its sides cut off, so it
+ * is drawn wider than the box: a square one in a 4:5 box 1.25 times as wide. Each width in `sizes` (the length or
+ * calc() that ends each entry) is multiplied by that, so the browser picks a copy sharp enough for the photo as drawn:
+ * a square cover on a 375px phone at 3x is drawn with 621 device pixels, which the 500px copy picked for its box
+ * would be stretched over. A photo at most a tenth wider than its box keeps the box's `sizes`: the copy picked for
+ * the box is then enlarged by at most that much, which does not show, where the browser would often load the next,
+ * much bigger copy instead.
+ */
+export function croppedSizes(sizes: string, photo: { width: number; height: number }, boxAspect: number) {
+  const zoom =
+    photo.width > 0 && photo.height > 0 ? Math.round((photo.width / photo.height / boxAspect) * 100) / 100 : 1;
+  return zoom > 1.1 ? sizes.replace(/(\d+px|calc\([^,]*\))(?=,|$)/g, `calc($1 * ${zoom})`) : sizes;
 }
 
 export type GalleryProduct = {
