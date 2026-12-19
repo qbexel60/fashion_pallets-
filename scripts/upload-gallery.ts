@@ -75,8 +75,10 @@ const s3 = new S3Client({
     secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!,
   },
   // A connection not made within 10 s fails (and is tried again, as any failed request is) instead of waiting for the
-  // system's own timeout of 20 s or more
-  requestHandler: { connectionTimeout: 10_000 },
+  // system's own timeout of 20 s or more. So does one that is made but then gets no answer for 60 s (a server or proxy
+  // that holds it), instead of waiting forever. 60 s and not less: the system may take the whole of an upload at once
+  // and send it on slowly, and the connection is quiet meanwhile.
+  requestHandler: { connectionTimeout: 10_000, socketTimeout: 60_000 },
 });
 
 async function listImages(dir: string): Promise<string[]> {
@@ -95,7 +97,12 @@ let stored: Set<string> | undefined;
 // Set once the bucket gave no answer at all (no connection, say): older photos are then kept as they were without
 // asking about their files, which would take hours over a connection that hangs. New photos are still tried.
 let unreachable: Error | undefined;
-const noAnswer = (e: unknown) => !(e as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
+// A request to the bucket that got no answer: the SDK gives every failed request a $metadata, with the HTTP status if
+// there was an answer. Other errors, such as a photo that cannot be decoded, have none.
+const noAnswer = (e: unknown) => {
+  const metadata = (e as { $metadata?: { httpStatusCode?: number } }).$metadata;
+  return !!metadata && !metadata.httpStatusCode;
+};
 
 async function listStored() {
   const keys = new Set<string>();
@@ -256,7 +263,8 @@ async function makeImage(section: Section, file: string, original: Buffer, hash:
   if (size) {
     // Uploaded by an earlier run: it keeps its size, and only a file of it that is not in the bucket is made, such as
     // a copy the site started using after that run. The photo stays in the gallery as it was if that fails, and
-    // without asking once the bucket gave no answer.
+    // without trying once the bucket gave no answer.
+    if ([fullKey, thumbKey, smallKey, mediumKey].every((key) => stored?.has(key))) return { url, thumb, ...size };
     if (unreachable) notChecked.push(`${rel(file)}: ${unreachable.message}`);
     else {
       await upload().catch((e: Error) => {

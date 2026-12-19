@@ -9,22 +9,38 @@ import { FacebookIcon, WhatsappIcon } from './HomeIcons';
 // page alone, so no other page waits for it before it shows. Those pages fetch it in the background when they prefetch
 // the home page, and Chrome's console then notes it as preloaded but not used: that is expected. The float-*
 // animations of the pictures are in globals.css.
+
+// Whether a stylesheet did not load. Chrome gives no sheet to one that took a failed background request's answer (or
+// is still loading). One whose own request failed has a sheet whose rules cannot be read, like a stylesheet of another
+// site (so only this site's count), and one answered with an error page has a sheet with no rules: every stylesheet of
+// this site has some.
+const notLoaded = (link: HTMLLinkElement) => {
+  const { sheet } = link;
+  if (!sheet) return true;
+  try {
+    return sheet.cssRules.length === 0;
+  } catch {
+    return new URL(link.href).origin === location.origin;
+  }
+};
+
 const HeroDoor = () => {
   const phone = useRef<HTMLDivElement>(null);
 
   // If that background request failed, the browser gives the same failure to the stylesheet when the home page shows,
-  // without asking again, and the hero would stay unstyled until a reload. With the file applied .hm is flex or
-  // hidden, never a plain block: then each stylesheet that did not load is asked for again under a new address (at
-  // the end of <head>, so still after globals.css). This runs each time the home page shows.
+  // without asking again, and the hero would stay unstyled until a reload; so it would if the stylesheet's own request
+  // failed when the home page was opened. With the file applied .hm is flex or hidden, never a plain block: then each
+  // stylesheet that did not load is asked for again under a new address (at the end of <head>, so still after
+  // globals.css), in place of an earlier such try. This runs each time the home page shows.
   useEffect(() => {
     if (!phone.current || getComputedStyle(phone.current).display !== 'block') return;
     const failed = new Map<string, URL>();
     for (const link of document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')) {
-      if (link.sheet) continue;
+      if (!notLoaded(link)) continue;
       const url = new URL(link.href);
       url.searchParams.delete('again');
       failed.set(url.href, url);
-      if (link.hasAttribute('data-again')) link.remove(); // an earlier try of this, which failed too
+      if (link.hasAttribute('data-again')) link.remove(); // an earlier try, which failed too or is still loading
     }
     for (const url of failed.values()) {
       url.searchParams.set('again', String(Date.now()));
