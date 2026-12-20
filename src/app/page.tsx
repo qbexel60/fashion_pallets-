@@ -1,17 +1,28 @@
 import HomePage from '@/components/HomePage';
 import { shortLive, shortPhoto, shortProduct } from '@/components/home-data';
 import { galleryCounts, galleryPhotos, galleryVideos, productCovers, productNames } from '@/lib/gallery';
-import type { GalleryKind } from '@/lib/gallery-shared';
+import type { GalleryKind, GalleryPhoto } from '@/lib/gallery-shared';
 
 /** How many of the newest photos each showcase section shows, and how many of the newest lives the page shows */
 const PHOTOS = 3;
 const LIVES = 10;
 
+/** The newest photos, each of a product none of the others show; newest photos of any product fill up if too few */
+function differentProducts(list: GalleryPhoto[]) {
+  const seen = new Set<string>();
+  const picked: GalleryPhoto[] = [];
+  for (const photo of list) {
+    if (picked.length === PHOTOS) return picked;
+    const ids = photo.products ?? [];
+    if (!ids.length || ids.some((id) => seen.has(id))) continue;
+    ids.forEach((id) => seen.add(id));
+    picked.push(photo);
+  }
+  return [...picked, ...list.filter((photo) => !picked.includes(photo))].slice(0, PHOTOS);
+}
+
 export default function page() {
-  const photos = (kind: GalleryKind) =>
-    galleryPhotos(kind)
-      .slice(0, PHOTOS)
-      .map((photo) => shortPhoto(kind, photo));
+  const photos = (kind: GalleryKind) => differentProducts(galleryPhotos(kind)).map((photo) => shortPhoto(kind, photo));
 
   const lives = galleryVideos().filter((video) => video.kind === 'live');
   const shown = lives.slice(0, LIVES);
