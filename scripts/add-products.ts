@@ -5,16 +5,23 @@
 // Each entry names its gallery product id ("gallery"): the shop product gets every pre-order photo
 // of that product, in the gallery's order (the cover first), straight from the gallery's R2 copies,
 // so nothing is uploaded. Run `npm run upload-gallery` first when a product's folder has new photos.
+// "sections" takes the photos from those gallery sections instead, in that order, e.g. ["preOrdered", "real"]
+// for a stock product, and "cover" puts those gallery photo URLs first (the first is the shop photo).
 // "photos" keeps only the first that many (the gallery lists the newest pre-order's photos first).
-// A product whose name is already on the shop is updated (photos, price, details), keeping its quantity.
+// A product whose name and type (pre-order or stock) are already on the shop is updated (photos, price,
+// details), keeping its quantity, so a stock product never changes the pre-order product of the same name.
 import { config } from 'dotenv';
 config({ path: '.env.local' });
 
 import { promises as fs } from 'fs';
 import { PrismaClient } from '@prisma/client';
 
+type Section = 'preOrdered' | 'real' | 'reviews';
+
 type Entry = {
   gallery: string;
+  sections?: Section[];
+  cover?: string[];
   photos?: number;
   name: string;
   description: string;
@@ -26,7 +33,7 @@ type Entry = {
   deliveryTime?: string;
 };
 
-type GalleryFile = { preOrdered: { url: string; products: string[] }[] };
+type GalleryFile = Record<Section, { url: string; products?: string[] }[]>;
 
 const GALLERY_FILE = 'src/constants/gallery-images.json';
 
@@ -40,10 +47,11 @@ async function main() {
   const gallery: GalleryFile = JSON.parse(await fs.readFile(GALLERY_FILE, 'utf8'));
 
   for (const e of entries) {
-    const urls = gallery.preOrdered
-      .filter((img) => img.products.includes(e.gallery))
-      .map((img) => img.url)
-      .slice(0, e.photos);
+    const fromSections = (e.sections ?? ['preOrdered'])
+      .flatMap((section) => gallery[section])
+      .filter((img) => img.products?.includes(e.gallery))
+      .map((img) => img.url);
+    const urls = [...new Set([...(e.cover ?? []), ...fromSections])].slice(0, e.photos);
     if (urls.length === 0) throw new Error(`No gallery photos for "${e.gallery}" (${e.name})`);
 
     const data = {
@@ -58,7 +66,7 @@ async function main() {
       deliveryTime: e.deliveryTime ?? '30 days',
     };
 
-    const existing = await prisma.product.findFirst({ where: { name: e.name } });
+    const existing = await prisma.product.findFirst({ where: { name: e.name, type: data.type } });
     if (existing) {
       await prisma.product.update({ where: { id: existing.id }, data });
       console.log(`updated ${e.name} (${urls.length} photos) id=${existing.id}`);
