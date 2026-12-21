@@ -1,0 +1,270 @@
+[
+  {
+    "gallery": "2026-07-priyanka-chopra-inspired-watch",
+    "name": "Luxury Snake Watch",
+    "type": "stock",
+    "price": 999,
+    "quantity": 2,
+    "variants": {
+      "Color": ["Gold, black dial", "Gold, blue dial"]
+    },
+    "sections": ["preOrdered", "real"],
+    "cover": [
+      "https://pub-eb71238d18534cf6afe3735eac0beddc.r2.dev/gallery/preOrdered/969dc7c6966eb0de.webp",
+      "https://pub-eb71238d18534cf6afe3735eac0beddc.r2.dev/gallery/preOrdered/58fb8cde176e1633.webp"
+    ],
+    "photos": 12,
+    "description": "Priyanka Chopra inspired luxury snake watch ⌚\n\nColor: Gold with black dial, Gold with blue dial\n\nরেডি স্টকে আছে, সীমিত পিস ✅",
+    "deliveryTime": "ঢাকায় ১-২ দিন, ঢাকার বাইরে ৩-৫ দিন"
+  },
+  {
+    "gallery": "2026-05-heart-pearl-bracelet-watch",
+    "name": "Heart Pearl Bracelet Watch",
+    "type": "stock",
+    "price": 550,
+    "quantity": 1,
+    "variants": {
+      "Color": ["Blue"]
+    },
+    "sections": ["preOrdered", "real"],
+    "cover": ["https://pub-eb71238d18534cf6afe3735eac0beddc.r2.dev/gallery/preOrdered/963d6423d3748e3c.webp"],
+    "photos": 12,
+    "description": "Heart shape pearl bracelet watch ⌚\n\nColor: Blue\n\nরেডি স্টকে আছে, সীমিত পিস ✅",
+    "deliveryTime": "ঢাকায় ১-২ দিন, ঢাকার বাইরে ৩-৫ দিন"
+  },
+  {
+    "gallery": "2025-07-cross-border-foreign-trade-ladies-watch",
+    "name": "Stone Chain Ladies Watch",
+    "type": "stock",
+    "price": 550,
+    "quantity": 1,
+    "variants": {
+      "Color": ["Pink dial"]
+    },
+    "sections": ["preOrdered", "real"],
+    "cover": ["https://pub-eb71238d18534cf6afe3735eac0beddc.r2.dev/gallery/preOrdered/58954149e9adbc07.webp"],
+    "photos": 12,
+    "description": "Stone chain ladies watch ⌚\n\nColor: Pink dial\n\nরেডি স্টকে আছে, সীমিত পিস ✅",
+    "deliveryTime": "ঢাকায় ১-২ দিন, ঢাকার বাইরে ৩-৫ দিন"
+  },
+  {
+    "gallery": "2026-07-quilted-chain-shoulder-bag",
+    "name": "Luxury Bag",
+    "type": "stock",
+    "price": 950,
+    "quantity": 2,
+    "variants": {
+      "Color": ["Brown"]
+    },
+    "sections": ["preOrdered", "real"],
+    "cover": ["https://pub-eb71238d18534cf6afe3735eac0beddc.r2.dev/gallery/preOrdered/48ad37bce37cb990.webp"],
+    "photos": 12,
+    "description": "Luxury quilted chain shoulder bag 👜\n\nColor: Brown\n\nরেডি স্টকে আছে, সীমিত পিস ✅",
+    "deliveryTime": "ঢাকায় ১-২ দিন, ঢাকার বাইরে ৩-৫ দিন"
+  },
+  {
+    "gallery": "2026-11-luxury-koushi-brand-women-watch",
+    "name": "Luxury KOUSHI Women's Watch",
+    "type": "stock",
+    "price": 650,
+    "quantity": 3,
+    "variants": {
+      "Color": ["Red dial", "Black"]
+    },
+    "sections": ["preOrdered", "real"],
+    "cover": ["https://pub-eb71238d18534cf6afe3735eac0beddc.r2.dev/gallery/preOrdered/e9d3c5834d5fe6bc.webp"],
+    "photos": 12,
+    "description": "Luxury KOUSHI brand women watch ⌚\n\nColor: Red dial, Black\n\nরেডি স্টকে আছে, সীমিত পিস ✅",
+    "deliveryTime": "ঢাকায় ১-২ দিন, ঢাকার বাইরে ৩-৫ দিন"
+  },
+  {
+    "gallery": "2026-07-glossy-bow-shoes",
+    "name": "Glossy Bow Shoes",
+    "type": "stock",
+    "price": 700,
+    "quantity": 2,
+    "variants": {
+      "Color": ["White", "Black"],
+      "Size": ["40/41"]
+    },
+    "sections": ["preOrdered", "real"],
+    "cover": ["https://pub-eb71238d18534cf6afe3735eac0beddc.r2.dev/gallery/preOrdered/2441b3ffea588777.webp"],
+    "photos": 12,
+    "description": "Glossy bow shoes 🎀\n\nColor: White, Black\nSize: 40/41\n\nরেডি স্টকে আছে, সীমিত পিস ✅",
+    "deliveryTime": "ঢাকায় ১-২ দিন, ঢাকার বাইরে ৩-৫ দিন"
+  },
+  {
+    "gallery": "2026-07-jelly-bow-shoe",
+    "name": "Jelly Bow Shoes",
+    "type": "stock",
+    "price": 699,
+    "quantity": 4,
+    "variants": {
+      "Color": ["Red"],
+      "Size": ["35", "37", "40", "41"]
+    },
+    "sections": ["preOrdered", "real"],
+    "cover": ["https://pub-eb71238d18534cf6afe3735eac0beddc.r2.dev/gallery/preOrdered/1eae5c4ac49bdfec.webp"],
+    "photos": 12,
+    "description": "Imported jelly bow shoes 🎀\n\nMaterial: PVC\nColor: Red\nSize: 35, 37, 40, 41\n\nরেডি স্টকে আছে, সীমিত পিস ✅",
+    "deliveryTime": "ঢাকায় ১-২ দিন, ঢাকার বাইরে ৩-৫ দিন"
+  },
+  {
+    "gallery": "2026-06-jelly-shoe",
+    "name": "Check Jelly Shoes",
+    "type": "stock",
+    "price": 770,
+    "quantity": 1,
+    "variants": {
+      "Color": ["Green"],
+      "Size": ["40"]
+    },
+    "sections": ["preOrdered", "real"],
+    "cover": ["https://pub-eb71238d18534cf6afe3735eac0beddc.r2.dev/gallery/preOrdered/24a1b632da4c205a.webp"],
+    "photos": 12,
+    "description": "Check pattern jelly shoes\n\nMaterial: PVC\nColor: Green\nSize: 40\n\nরেডি স্টকে আছে, সীমিত পিস ✅",
+    "deliveryTime": "ঢাকায় ১-২ দিন, ঢাকার বাইরে ৩-৫ দিন"
+  },
+  {
+    "gallery": "2026-08-premium-mary-jane-shoes",
+    "name": "Premium Mary Jane Shoes",
+    "type": "stock",
+    "price": 699,
+    "quantity": 1,
+    "variants": {
+      "Color": ["White"],
+      "Size": ["36"]
+    },
+    "sections": ["preOrdered", "real"],
+    "cover": ["https://pub-eb71238d18534cf6afe3735eac0beddc.r2.dev/gallery/preOrdered/7e55c9915ffd0f95.webp"],
+    "photos": 12,
+    "description": "Premium Mary Jane shoes\n\nColor: White\nSize: 36\n\nরেডি স্টকে আছে, সীমিত পিস ✅",
+    "deliveryTime": "ঢাকায় ১-২ দিন, ঢাকার বাইরে ৩-৫ দিন"
+  },
+  {
+    "gallery": "2026-04-women-s-bear-canvas-bag",
+    "name": "Bear Canvas Bag",
+    "type": "stock",
+    "price": 400,
+    "quantity": 1,
+    "variants": {
+      "Design": ["Big bear"]
+    },
+    "sections": ["preOrdered", "real"],
+    "cover": ["https://pub-eb71238d18534cf6afe3735eac0beddc.r2.dev/gallery/preOrdered/c4a1da0b3479b939.webp"],
+    "photos": 12,
+    "description": "Women's bear canvas bag 🐻\n\nDesign: Big bear\n\nরেডি স্টকে আছে, সীমিত পিস ✅",
+    "deliveryTime": "ঢাকায় ১-২ দিন, ঢাকার বাইরে ৩-৫ দিন"
+  },
+  {
+    "gallery": "2026-05-butterfly-lace-cushion",
+    "name": "Butterfly Lace Cushion",
+    "type": "stock",
+    "price": 650,
+    "quantity": 1,
+    "variants": {
+      "Color": ["Blue"]
+    },
+    "sections": ["preOrdered", "real"],
+    "cover": ["https://pub-eb71238d18534cf6afe3735eac0beddc.r2.dev/gallery/real/921d1442331e2dac.webp"],
+    "photos": 12,
+    "description": "Butterfly shape lace cushion 🦋\n\nColor: Blue\n\nরেডি স্টকে আছে, সীমিত পিস ✅",
+    "deliveryTime": "ঢাকায় ১-২ দিন, ঢাকার বাইরে ৩-৫ দিন"
+  },
+  {
+    "gallery": "2026-08-self-stirring-coffee-mug",
+    "name": "Self Stirring Coffee Mug",
+    "type": "stock",
+    "price": 1100,
+    "quantity": 2,
+    "variants": {
+      "Color": ["White", "Normal"]
+    },
+    "sections": ["preOrdered", "real"],
+    "cover": ["https://pub-eb71238d18534cf6afe3735eac0beddc.r2.dev/gallery/preOrdered/c9defe4deb68d67d.webp"],
+    "photos": 12,
+    "description": "Self stirring coffee mug ☕\nএক চাপে নিজে নিজেই কফি মিক্স করে\n\nColor: White, Normal\n\nরেডি স্টকে আছে, সীমিত পিস ✅",
+    "deliveryTime": "ঢাকায় ১-২ দিন, ঢাকার বাইরে ৩-৫ দিন"
+  },
+  {
+    "gallery": "2026-12-rajokiyo-chakni-and-stand-100-designs",
+    "name": "Rajokiyo Chakni and Stand",
+    "type": "stock",
+    "price": 300,
+    "quantity": 2,
+    "variants": {
+      "Item": ["Peach chakni", "Golden wave stand, big"]
+    },
+    "sections": ["preOrdered", "real"],
+    "cover": [
+      "https://pub-eb71238d18534cf6afe3735eac0beddc.r2.dev/gallery/real/dd69ccb778f7d989.webp",
+      "https://pub-eb71238d18534cf6afe3735eac0beddc.r2.dev/gallery/real/631f807d811bba8b.webp"
+    ],
+    "photos": 2,
+    "description": "রাজকীয় চাকনি ও স্ট্যান্ড\n\nItem: Peach chakni, Golden wave stand (big)\n\nরেডি স্টকে আছে, সীমিত পিস ✅",
+    "deliveryTime": "ঢাকায় ১-২ দিন, ঢাকার বাইরে ৩-৫ দিন"
+  },
+  {
+    "gallery": "2025-04-electric-hair-straightener-with-hair-curler",
+    "name": "Hair Straightener with Curler",
+    "type": "stock",
+    "price": 500,
+    "quantity": 2,
+    "variants": {
+      "Color": ["Pink"]
+    },
+    "sections": ["preOrdered", "real"],
+    "cover": ["https://pub-eb71238d18534cf6afe3735eac0beddc.r2.dev/gallery/real/b99358f50d6a32d4.webp"],
+    "photos": 12,
+    "description": "Electric hair straightener with hair curler 💗\n\nColor: Pink\n\nরেডি স্টকে আছে, সীমিত পিস ✅",
+    "deliveryTime": "ঢাকায় ১-২ দিন, ঢাকার বাইরে ৩-৫ দিন"
+  },
+  {
+    "gallery": "2026-12-baby-bear-plate-set",
+    "name": "Baby Bear Plate Set",
+    "type": "stock",
+    "price": 350,
+    "quantity": 6,
+    "variants": {
+      "Color": ["Blue", "Cream"]
+    },
+    "sections": ["preOrdered", "real"],
+    "cover": ["https://pub-eb71238d18534cf6afe3735eac0beddc.r2.dev/gallery/preOrdered/b496c85e4cfeef97.webp"],
+    "photos": 12,
+    "description": "Baby bear plate set 🐻\nচামচ আর কাঁটাচামচ সহ\n\nColor: Blue, Cream\n\nরেডি স্টকে আছে, সীমিত পিস ✅",
+    "deliveryTime": "ঢাকায় ১-২ দিন, ঢাকার বাইরে ৩-৫ দিন"
+  },
+  {
+    "gallery": "2026-12-baby-elephant-cup",
+    "name": "Baby Elephant Cup",
+    "type": "stock",
+    "price": 250,
+    "quantity": 3,
+    "variants": {
+      "Color": ["Yellow", "Pink", "Blue"]
+    },
+    "sections": ["preOrdered", "real"],
+    "cover": ["https://pub-eb71238d18534cf6afe3735eac0beddc.r2.dev/gallery/preOrdered/6f9f84bdad98d350.webp"],
+    "photos": 12,
+    "description": "Baby elephant cup 🐘\n\nColor: Yellow, Pink, Blue\n\nরেডি স্টকে আছে, সীমিত পিস ✅",
+    "deliveryTime": "ঢাকায় ১-২ দিন, ঢাকার বাইরে ৩-৫ দিন"
+  },
+  {
+    "gallery": "2026-08-monogram-shoulder-bag",
+    "name": "Monogram Shoulder Bag",
+    "type": "stock",
+    "price": 580,
+    "quantity": 1,
+    "variants": {
+      "Color": ["Black"]
+    },
+    "sections": ["preOrdered", "real"],
+    "cover": [
+      "https://pub-eb71238d18534cf6afe3735eac0beddc.r2.dev/gallery/preOrdered/a7753d1487d1ed4e.webp",
+      "https://pub-eb71238d18534cf6afe3735eac0beddc.r2.dev/gallery/real/b3bf76576bf436b9.webp"
+    ],
+    "photos": 12,
+    "description": "Monogram chain shoulder bag 👜\n\nColor: Black\n\nরেডি স্টকে আছে, সীমিত পিস ✅",
+    "deliveryTime": "ঢাকায় ১-২ দিন, ঢাকার বাইরে ৩-৫ দিন"
+  }
+]
