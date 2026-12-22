@@ -8,6 +8,7 @@
 //
 // scripts/gallery-links.json "videos" names the product folder(s) each video shows and a short title, e.g.
 //   {"4 Videos/2 Real/2026-09-11_5e6f7a8b9c.mp4": {"products": ["2026-08 Premium mary Jane shoes"], "title": "Mary Jane shoes arrived"}}
+// and its "hidden" list names videos to leave out, by the same path.
 //
 // Each video is made ready for the web with ffmpeg, which must be installed: it is set up to start playing before
 // it has fully loaded, and shrunk when it is heavier than about 2 Mbps. Its cover is taken from an early frame
@@ -42,6 +43,7 @@ type GalleryVideo = {
 type Links = {
   sameProduct?: Record<string, string>;
   videos?: Record<string, { products?: string[]; title?: string }>;
+  hidden?: string[];
 };
 
 const KIND_BY_PREFIX: Record<string, VideoKind> = { '1': 'preOrder', '2': 'real', '3': 'review', '4': 'live' };
@@ -231,6 +233,7 @@ async function main() {
   if (!videosDir) throw new Error(`No "4 Videos" folder in ${root}`);
   const links: Links = JSON.parse(await fs.readFile(LINKS_FILE, 'utf8').catch(() => '{}'));
   const sameProduct = links.sameProduct ?? {};
+  const hidden = new Set(links.hidden ?? []);
   const shownUnder = (folder: string) => {
     for (let hops = 0; hops < 10 && sameProduct[folder]; hops++) folder = sameProduct[folder];
     return folder;
@@ -253,7 +256,8 @@ async function main() {
     for (const name of await fs.readdir(path.join(typesDir, entry.name))) {
       if (path.extname(name).toLowerCase() !== '.mp4') continue;
       const file = path.join(typesDir, entry.name, name);
-      files.push({ file, rel: path.relative(root, file).split(path.sep).join('/'), kind });
+      const rel = path.relative(root, file).split(path.sep).join('/');
+      if (!hidden.has(rel)) files.push({ file, rel, kind });
     }
   }
   console.log(`${files.length} videos in ${videosDir.name}`);
