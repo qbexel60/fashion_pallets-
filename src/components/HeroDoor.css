@@ -150,3 +150,24 @@
 .hd-wa {
   @apply relative z-[1000] font-sans bg-gradient-to-r from-black to-gray-800 hover:from-gray-800 hover:to-black transition-all duration-300 flex gap-3 items-center text-white px-9 py-4 rounded-full text-lg lg:text-xl uppercase font-bold shadow-xl hover:shadow-2xl hover:scale-105 transform;
 }
+
+/* ClickToOrder's photos (in this file because it is the home page's own): the left edge is a curve that fades out, so
+   the card's colour runs into the photo */
+.sc-photo {
+  --fade: radial-gradient(
+    ellipse 100% 90% at 100% 50%,
+    #000 70%,
+    rgb(0 0 0 / 0.95) 75%,
+    rgb(0 0 0 / 0.8) 80%,
+    rgb(0 0 0 / 0.55) 86%,
+    rgb(0 0 0 / 0.28) 91%,
+    rgb(0 0 0 / 0.08) 96%,
+    transparent
+  );
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 64%;
+  overflow: hidden;
+  -webkit-mask-image: var(--fade);
+  mask-image: var(--fade);
+}

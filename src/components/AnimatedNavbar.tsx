@@ -120,7 +120,7 @@ export default function AnimatedNavbar() {
         <button
           type="button"
           onClick={handleCartClick}
-          className="relative flex items-center justify-center w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white shadow-lg border border-white/20"
+          className="relative flex items-center justify-center w-10 h-10 rounded-full bg-black/70 hover:bg-black/85 text-white shadow-lg border border-white/30"
           aria-label={totalItems > 0 ? `Open cart, ${totalItems} ${totalItems === 1 ? 'item' : 'items'}` : 'Open cart'}
           aria-haspopup="dialog"
         >

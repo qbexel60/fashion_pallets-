@@ -9,11 +9,15 @@ import type { ShopProduct } from '@/components/products/shop';
  */
 export const SHOP_PAGES = ['/products/list', '/products/list/stock'];
 
-/** Rebuilds every shop page on its next visit. The admin API calls it after each product change. */
+/** The other static pages with shop products in them: a route with [..] stands for all of its pages. */
+const PAGES_WITH_PRODUCTS = ['/', '/products/[slug]', '/gallery/product/[id]', '/sitemap.xml'];
+
+/** Rebuilds every page that shows shop products on its next visit. The admin API calls it after each change. */
 export function refreshShopPages() {
-  for (const page of SHOP_PAGES) {
+  for (const page of [...SHOP_PAGES, ...PAGES_WITH_PRODUCTS]) {
     try {
-      revalidatePath(page);
+      if (page.includes('[')) revalidatePath(page, 'page');
+      else revalidatePath(page);
     } catch {
       // In dev, revalidatePath can be a no-op; ignore errors
     }
@@ -76,4 +80,15 @@ export async function getProducts(): Promise<ShopProduct[]> {
         variants: cleanVariants(product.variants),
       };
     });
+}
+
+let builtWith: Promise<ShopProduct[]> | undefined;
+
+/**
+ * getProducts() for the pages there are many of (every gallery product has one): while the site is being built they
+ * share one database query per build worker. After that each page asks for itself, so an admin's change shows.
+ */
+export function getProductsForPages(): Promise<ShopProduct[]> {
+  if (process.env.NEXT_PHASE !== 'phase-production-build') return getProducts();
+  return (builtWith ??= getProducts());
 }

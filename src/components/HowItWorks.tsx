@@ -1,38 +1,30 @@
-'use client'
-import React, { useState } from 'react';
 import Container from './Container';
-import { howItWorksParagaraph } from '@/constants/howIoOrder';
+import { ORDER_NOTES, ORDER_STEPS } from '@/constants/howToOrder';
 
 export default function HowItWorks() {
-  const [isExpanded, setIsExpanded] = useState(false);
-
-  const toggleText = () => {
-    setIsExpanded(!isExpanded);
-  };
-
-  const text = howItWorksParagaraph
-
-  const truncatedText = text.split(' ').slice(0, 30).join(' ');
-
   return (
     <Container>
-      <div
-        id="howitworks"
-        className="mb-20 mt-10 flex flex-col gap-3 font-sans"
-      >
+      <div id="howitworks" className="mb-20 mt-10 font-sans">
         <h2 className="text-4xl font-bold">Order Process</h2>
-        <h3 className="text-xl font-bold ">
-          How Fashion Pallet Bd Pre-Order System Works & Our Business Model
-        </h3>
-        <p className="text-white">
-          {isExpanded ? text : `${truncatedText}...`}
-        </p>
-        <button
-          onClick={toggleText}
-          className="self-start px-6 py-2 font-sans bg-[#8B34AA] text-white font-semibold rounded-full shadow-md hover:bg-[#8B34AA]/80 focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all duration-300"
-        >
-          {isExpanded ? 'Show Less' : 'Show Full'}
-        </button>
+        <div lang="bn">
+          <ol className="mt-6 grid gap-3 md:grid-cols-4">
+            {ORDER_STEPS.map((step, index) => (
+              <li key={step.title} className="flex gap-4 rounded-2xl bg-white/[0.07] p-4 md:flex-col">
+                <span
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#8B34AA] text-lg font-bold"
+                  aria-hidden="true"
+                >
+                  {'১২৩৪'[index]}
+                </span>
+                <div>
+                  <h3 className="text-lg font-bold leading-7">{step.title}</h3>
+                  <p className="mt-1 leading-7 text-gray-200">{step.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-4 text-sm leading-6 text-gray-300">{ORDER_NOTES}</p>
+        </div>
       </div>
     </Container>
   );

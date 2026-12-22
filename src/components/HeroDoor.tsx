@@ -88,7 +88,7 @@ const HeroDoor = () => {
                   <FacebookIcon />
                 </a>
                 <a href="https://wa.me/8801943415089?text=Is%20someone%20available%20for%20chat%3F" className="hm-wa">
-                  <span>Call Now</span>
+                  <span>WhatsApp</span>
                   <WhatsappIcon />
                 </a>
               </div>
@@ -155,7 +155,7 @@ const HeroDoor = () => {
                 href="https://wa.me/8801943415089?text=Is%20someone%20available%20for%20chat%3F"
                 className="group hd-wa"
               >
-                <span>Call Now</span>
+                <span>WhatsApp</span>
                 <WhatsappIcon className="text-2xl" />
               </a>
             </div>

@@ -32,6 +32,11 @@ type CartContextValue = {
   /** Takes names, prices and stock from the shop's current products and drops lines that are gone or sold out. */
   syncProducts: (products: CartProductMeta[]) => void;
   totalItems: number;
+  /** The product being ordered with Order Now. While it is set, the drawer shows it alone, not the cart. */
+  direct: CartItem | null;
+  /** Opens the drawer to order one product, without touching the cart. */
+  orderNow: (product: CartProductMeta, quantity?: number, options?: ChosenOption[]) => void;
+  updateDirect: (quantity: number) => void;
   isOpen: boolean;
   openCart: () => void;
   closeCart: () => void;
@@ -277,8 +282,21 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const totalItems = useMemo(() => items.reduce((sum, item) => sum + item.quantity, 0), [items]);
 
+  const [direct, setDirect] = useState<CartItem | null>(null);
+  const orderNow = useCallback((product: CartProductMeta, quantity: number = 1, options: ChosenOption[] = []) => {
+    const line = { key: cartLineKey(product.id, options), product, options, quantity: 1 };
+    setDirect({ ...line, quantity: Math.min(Math.max(1, Math.floor(quantity) || 1), lineMax([], line)) });
+    setIsOpen(true);
+  }, []);
+  const updateDirect = useCallback((quantity: number) => {
+    setDirect((line) => line && { ...line, quantity: Math.min(Math.max(1, quantity), lineMax([], line)) });
+  }, []);
+
   const openCart = useCallback(() => setIsOpen(true), []);
-  const closeCart = useCallback(() => setIsOpen(false), []);
+  const closeCart = useCallback(() => {
+    setIsOpen(false);
+    setDirect(null);
+  }, []);
   const toggleCart = useCallback(() => setIsOpen((prev) => !prev), []);
 
   const value = useMemo<CartContextValue>(
@@ -290,6 +308,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       clearCart,
       syncProducts,
       totalItems,
+      direct,
+      orderNow,
+      updateDirect,
       isOpen,
       openCart,
       closeCart,
@@ -303,6 +324,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       clearCart,
       syncProducts,
       totalItems,
+      direct,
+      orderNow,
+      updateDirect,
       isOpen,
       openCart,
       closeCart,
