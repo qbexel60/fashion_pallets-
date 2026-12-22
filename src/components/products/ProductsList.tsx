@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { imageOrPlaceholder } from '@/lib/placeholder';
 import { cartCount, useCart } from '../cart/CartContext';
 import ProductDialog from './ProductDialog';
-import { cartMeta, optionGroups, orderLine, sendWhatsAppOrder, stockLimit, type ShopProduct } from './shop';
+import { cartMeta, optionGroups, stockLimit, type ShopProduct } from './shop';
 
 type Tab = 'pre-order' | 'stock';
 
@@ -34,7 +34,7 @@ export default function ProductsList({ preOrderProducts, stockProducts, initialT
   const [open, setOpen] = useState<{ product: ShopProduct; showOptions: boolean } | null>(null);
   // The card whose Add to Cart was just tapped; its button reads "Added ✓" for 2 seconds.
   const [justAdded, setJustAdded] = useState<{ id: string; tap: number } | null>(null);
-  const { items, addToCart, syncProducts } = useCart();
+  const { items, addToCart, orderNow, syncProducts } = useCart();
 
   // The page is static: /products/list has the Pre-Order tab in its HTML, and ?tab=stock is served by a
   // copy with the Stock tab (initialTab). The tab in the address is also read here, in the browser, in
@@ -89,7 +89,7 @@ export default function ProductsList({ preOrderProducts, stockProducts, initialT
       setOpen({ product, showOptions: true });
       return;
     }
-    sendWhatsAppOrder([orderLine(1, product.name)]);
+    orderNow(cartMeta(product), 1);
   };
 
   const tabClass = (tab: Tab, border: string) =>
@@ -211,13 +211,14 @@ export default function ProductsList({ preOrderProducts, stockProducts, initialT
                         </span>
                       )}
                     </div>
-                    <div className="flex items-center justify-between text-[10px] sm:text-xs text-gray-400">
+                    {/* The delivery time is never cut off: outside Dhaka it is another one */}
+                    <div className="text-[11px] leading-4 sm:text-xs text-gray-300">
                       {soldOut ? (
-                        <span className="font-semibold text-red-300">Sold out</span>
+                        <p className="font-semibold text-red-300">Sold out</p>
                       ) : (
-                        <span>Qty: {product.quantity}</span>
+                        <p>Qty: {product.quantity}</p>
                       )}
-                      <span className="truncate ml-1">{product.deliveryTime}</span>
+                      <p>{product.deliveryTime}</p>
                     </div>
                   </button>
 

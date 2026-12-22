@@ -5,7 +5,7 @@ import { ContactUsForm } from './contact-us-form/ContactUsForm';
 import HeroDoor from './HeroDoor';
 import HowItWorks from './HowItWorks';
 import ProductLives, { type ProductLivesData } from './ProductLives';
-import ClickToOrder from './products/ClickToOrder';
+import ClickToOrder, { type ShopCounts } from './products/ClickToOrder';
 import SocialLinks from './SocialLinks';
 
 /**
@@ -14,11 +14,19 @@ import SocialLinks from './SocialLinks';
  * of home-data.ts. As server components, their markup came a second time in that data, and the HTML was too long to
  * come in a connection's first round trip (about 14 KB, compressed).
  */
-export default function HomePage({ showcase, lives }: { showcase: ShowcaseData; lives: ProductLivesData }) {
+export default function HomePage({
+  shop,
+  showcase,
+  lives,
+}: {
+  shop: ShopCounts;
+  showcase: ShowcaseData;
+  lives: ProductLivesData;
+}) {
   return (
     <div className="">
       <HeroDoor />
-      <ClickToOrder />
+      <ClickToOrder counts={shop} />
       <BrandShowcase {...showcase} />
       <ProductLives {...lives} />
       <HowItWorks />

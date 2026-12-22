@@ -4,8 +4,14 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import ProductPhotos from '@/components/gallery/ProductPhotos';
 import ProductVideos from '@/components/gallery/ProductVideos';
+import ShopOffers from '@/components/products/ShopOffers';
 import { currentProductId, mayNotHaveArrived, productDetail, productIds, productPhotosData } from '@/lib/gallery';
 import { plural, preOrderMonths, productHref, type GalleryProduct } from '@/lib/gallery-shared';
+import { getProductsForPages } from '@/lib/products';
+import { galleryIdOf } from '@/lib/shop-gallery';
+
+// Rebuilt once a day and after every product change in the admin (refreshShopPages), for whether the shop sells it now
+export const revalidate = 86400;
 
 export function generateStaticParams() {
   return productIds().map((id) => ({ id }));
@@ -50,6 +56,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const detail = productDetail(id);
   if (!detail) notFound();
   const { product, preOrdered, real, reviews, videos, newer, older } = detail;
+  const forSale = (await getProductsForPages()).filter((item) => galleryIdOf(item) === product.id);
   // No real pictures or reviews: say why only when it may really still be on its way. A product with real, review
   // or live videos has arrived, and those show just above.
   const arrived = videos.some((v) => v.kind !== 'preOrder');
@@ -90,6 +97,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             );
           })}
         </div>
+        <ShopOffers products={forSale} />
       </header>
 
       {/* Its photos and videos go to the browser packed, with the names of only the products in them */}

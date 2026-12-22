@@ -60,10 +60,79 @@ export function optionsText(options: ChosenOption[]): string {
   return options.map((option) => `${option.name}: ${option.value}`).join(', ');
 }
 
-/** One line of a WhatsApp order, e.g. "1 pcs French Ballet Shoes (Size: 38/39, Color: Black)". */
-export function orderLine(quantity: number, name: string, options: ChosenOption[] = []): string {
-  const chosen = optionsText(options);
-  return `${quantity} pcs ${name}${chosen ? ` (${chosen})` : ''}`;
+/** The part of a product's id that ends its address: enough to tell the shop's products apart. */
+const idTail = (id: string) => id.slice(-6);
+
+/** The last part of a product's address: "luxury-bag-1ff425". The name is only for people, see findBySlug. */
+export function productSlug(product: { id: string; name: string }): string {
+  const words = product.name
+    .toLowerCase()
+    .replace(/['’]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return words ? `${words}-${idTail(product.id)}` : idTail(product.id);
+}
+
+/** A product's own page. */
+export const productPath = (product: { id: string; name: string }) => `/products/${productSlug(product)}`;
+
+/** The product an address belongs to, also after its name was changed. */
+export function findBySlug<T extends { id: string }>(products: T[], slug: string): T | undefined {
+  const tail = slug.split('-').pop()?.toLowerCase();
+  return products.find((product) => idTail(product.id) === tail);
+}
+
+/** What the courier charges, in taka. Shown in the order form and added to the order's total. */
+export const DELIVERY_AREAS = [
+  { id: 'inside', label: 'ঢাকার ভিতরে', charge: 80 },
+  { id: 'outside', label: 'ঢাকার বাইরে', charge: 120 },
+] as const;
+
+export type DeliveryArea = (typeof DELIVERY_AREAS)[number];
+
+/** One product of an order. `price` is of one piece; an old saved cart may not have it. */
+export type OrderLine = { name: string; type?: string; options: ChosenOption[]; quantity: number; price?: number };
+
+export type OrderDetails = { name: string; phone: string; address: string; note: string; area: DeliveryArea };
+
+/** The price of all pieces, or undefined when a line has no price. */
+export function orderTotal(lines: OrderLine[]): number | undefined {
+  let total = 0;
+  for (const { price, quantity } of lines) {
+    if (price === undefined) return undefined;
+    total += Math.round(price) * quantity;
+  }
+  return total;
+}
+
+/** The WhatsApp message of an order: its products and prices, the total with delivery, and where to send it. */
+export function orderMessage(lines: OrderLine[], { name, phone, address, note, area }: OrderDetails): string {
+  const products = lines.map(({ name: product, type, options, quantity, price }, index) => {
+    const chosen = optionsText(options);
+    const cost =
+      price === undefined
+        ? `${quantity} pcs`
+        : `${quantity} pcs x ৳${Math.round(price)} = ৳${Math.round(price) * quantity}`;
+    return [
+      `${index + 1}. ${product}${type ? ` [${isPreOrder(type) ? 'Pre-Order' : 'Stock'}]` : ''}`,
+      ...(chosen ? [`   ${chosen}`] : []),
+      `   ${cost}`,
+    ].join('\n');
+  });
+  const total = orderTotal(lines);
+  return [
+    'Hi, I want to order',
+    '',
+    ...products,
+    '',
+    `Delivery (${area.label}): ৳${area.charge}`,
+    ...(total === undefined ? [] : [`*Total: ৳${total + area.charge}*`]),
+    '',
+    `Name: ${name}`,
+    `Phone: ${phone}`,
+    `Address: ${address}`,
+    ...(note ? [`Note: ${note}`] : []),
+  ].join('\n');
 }
 
 /** What the cart keeps about a product (see CartProductMeta). */
@@ -79,9 +148,8 @@ export function cartMeta(product: ShopProduct) {
   };
 }
 
-/** Opens WhatsApp with the order text filled in. */
-export function sendWhatsAppOrder(lines: string[]) {
-  const text = `Hi, I want to order\n${lines.join(',\n')}`;
+/** Opens WhatsApp with the order's message filled in. The customer sends it there. */
+export function sendWhatsAppOrder(text: string) {
   const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
   // Some in-app browsers (Facebook, Instagram) block new windows: open WhatsApp in this tab then.
   const opened = window.open(url, '_blank');
