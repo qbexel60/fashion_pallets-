@@ -15,6 +15,16 @@ const CARDS = [
     // prefetch below: each card loads its own page (?tab=stock is a page of its own, see the rewrite in
     // next.config.ts). Without it Next.js keeps one prefetch per path for both cards and the menu's Products link,
     // and a tap waits for the network.
+    href: '/products/list?tab=pre-order',
+    count: 'preOrder',
+    title: 'Pre-Order',
+    delivery: 'After 30 days',
+    card: 'from-[#4a1160] to-[#7d2ba0]',
+    pill: 'bg-[#d06bff] text-[#17021f]',
+    photo: { thumb: `${GALLERY}/12cee714f611b0fd-thumb.webp`, width: 1440, height: 1440 },
+    crop: 'scale-[1.29] origin-[62%_80%]',
+  },
+  {
     href: '/products/list?tab=stock',
     count: 'stock',
     title: 'Ready Stock',
@@ -24,16 +34,6 @@ const CARDS = [
     photo: { thumb: `${GALLERY}/48ad37bce37cb990-thumb.webp`, width: 800, height: 800 },
     // Zoomed in on the bag
     crop: 'scale-[1.29] origin-[52%_85%]',
-  },
-  {
-    href: '/products/list?tab=pre-order',
-    count: 'preOrder',
-    title: 'Pre-Order',
-    delivery: 'After 30 days',
-    card: 'from-[#4a1160] to-[#7d2ba0]',
-    pill: 'bg-[#d06bff] text-[#17021f]',
-    photo: { thumb: `${GALLERY}/12cee714f611b0fd-thumb.webp`, width: 1440, height: 1440 },
-    crop: 'scale-[1.29] origin-[62%_80%]',
   },
 ] as const;
 
