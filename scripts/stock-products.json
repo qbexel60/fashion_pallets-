@@ -130,15 +130,14 @@
     "name": "Premium Mary Jane Shoes",
     "type": "stock",
     "price": 750,
-    "quantity": 1,
+    "quantity": 4,
     "variants": {
-      "Color": ["White"],
-      "Size": ["36"]
+      "Color & Size": ["White 36", "White 40", "Black 36", "Nude 38"]
     },
     "sections": ["preOrdered", "real"],
     "cover": ["https://pub-eb71238d18534cf6afe3735eac0beddc.r2.dev/gallery/preOrdered/7e55c9915ffd0f95.webp"],
     "photos": 12,
-    "description": "Premium Mary Jane shoes\n\nColor: White\nSize: 36\n\nরেডি স্টকে আছে, সীমিত পিস ✅",
+    "description": "Premium Mary Jane shoes\n\nWhite: 36, 40\nBlack: 36\nNude: 38\nপ্রতিটা মাত্র ১ জোড়া করে\n\nরেডি স্টকে আছে, সীমিত পিস ✅",
     "deliveryTime": "ঢাকায় ১-২ দিন, ঢাকার বাইরে ৩-৫ দিন"
   },
   {
